@@ -14,6 +14,7 @@ import (
 
 	"klyvi-api/config"
 	"klyvi-api/internal/coliked"
+	"klyvi-api/internal/discover"
 	"klyvi-api/internal/errlog"
 	"klyvi-api/internal/family"
 	"klyvi-api/internal/imports"
@@ -280,6 +281,7 @@ func main() {
 		SimilarTV:      similarTV,
 		Family:         family.NewRepository(dbConn),
 		Providers:      providers.NewService(cachedTMDB, providers.NewRepository(dbConn)),
+		Discover:       discover.NewService(cachedTMDB),
 		AuthMW:         auth.Required,
 		OptionalAuthMW: auth.Optional,
 		Errors:         errorRecorder,

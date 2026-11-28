@@ -39,12 +39,18 @@ func MoviePath(page int) string {
 // TVPath is page n of the shows above the floor, best score first, without
 // the genres in excludedTVGenres.
 func TVPath(page int) string {
+	return fmt.Sprintf("/discover/tv?include_adult=false&language=en-US&page=%d&sort_by=vote_average.desc&vote_count.gte=%d&without_genres=%s",
+		page, TVVoteFloor, WithoutTVGenres())
+}
+
+// WithoutTVGenres is the genres every series list leaves out, as TMDB's
+// without_genres value.
+func WithoutTVGenres() string {
 	ids := make([]string, len(excludedTVGenres))
 	for i, g := range excludedTVGenres {
 		ids[i] = strconv.Itoa(g)
 	}
-	return fmt.Sprintf("/discover/tv?include_adult=false&language=en-US&page=%d&sort_by=vote_average.desc&vote_count.gte=%d&without_genres=%s",
-		page, TVVoteFloor, strings.Join(ids, ","))
+	return strings.Join(ids, ",")
 }
 
 // ExcludedTV reports whether a show with these genre ids is left out of TV

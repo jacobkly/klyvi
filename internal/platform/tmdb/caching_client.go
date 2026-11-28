@@ -109,9 +109,12 @@ func (c *CachingTMDBClient) bucketFor(endpoint string) *cache.TTL[map[string]int
 }
 
 // isListEndpoint matches the browse feeds (trending + the movie/tv popular /
-// upcoming / top_rated style lists), which refresh a little faster than detail.
+// upcoming / top_rated style lists, and discover), which refresh a little
+// faster than detail. Discover has a key per filter, so it stays out of the
+// detail bucket, where it could push titles out.
 func isListEndpoint(endpoint string) bool {
 	return strings.Contains(endpoint, "/trending/") ||
+		strings.Contains(endpoint, "/discover/") ||
 		strings.Contains(endpoint, "/movie/popular") ||
 		strings.Contains(endpoint, "/movie/upcoming") ||
 		strings.Contains(endpoint, "/movie/top_rated") ||

@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/google/uuid"
 
+	"klyvi-api/internal/discover"
 	"klyvi-api/internal/errlog"
 	"klyvi-api/internal/family"
 	"klyvi-api/internal/health"
@@ -49,6 +50,8 @@ type Services struct {
 	Family *family.Repository
 	// Providers says where a title streams, rents or sells, per country.
 	Providers *providers.Service
+	// Discover filters the catalog by genre and year, for Explore.
+	Discover *discover.Service
 
 	// AuthMW verifies the Supabase JWT and puts the user UUID into context.
 	// Mounted on all protected route groups.
@@ -159,6 +162,12 @@ func New(services Services) *chi.Mux {
 			r.Get("/{id}/family", family.NewAPI(services.Family, "tv").Get)
 			r.Get("/{id}/providers", providers.NewAPI(services.Providers, "tv").Get)
 			r.Get("/", tvAPI.GetTvList)
+		})
+
+		r.Route("/discover", func(r chi.Router) {
+			r.Use(middleware.CacheControl(catalogMaxAge, catalogSWR))
+			r.Get("/movie", discover.NewAPI(services.Discover, discover.Movie).Get)
+			r.Get("/tv", discover.NewAPI(services.Discover, discover.TV).Get)
 		})
 
 		// Search is capped tighter than the global limit: it is the least
