@@ -50,20 +50,20 @@ func TestNormalizeRankings_TVUsesNameAndFirstAirDate(t *testing.T) {
 	}
 }
 
-func TestNormalizeRankings_CapsAt100(t *testing.T) {
+func TestNormalizeRankings_CapsAtMax(t *testing.T) {
 	var results []map[string]any
-	for i := 0; i < 150; i++ {
+	for i := 0; i < maxRankings+50; i++ {
 		results = append(results, map[string]any{
 			"id":    float64(i + 1),
 			"title": "Film",
 		})
 	}
 	got := normalizeRankings(results, mediaMovie, nil)
-	if len(got) != 100 {
-		t.Errorf("rankings = %d, want capped at 100", len(got))
+	if len(got) != maxRankings {
+		t.Errorf("rankings = %d, want capped at %d", len(got), maxRankings)
 	}
-	if got[99].Rank != 100 {
-		t.Errorf("last rank = %d, want 100", got[99].Rank)
+	if last := got[len(got)-1].Rank; last != maxRankings {
+		t.Errorf("last rank = %d, want %d", last, maxRankings)
 	}
 }
 

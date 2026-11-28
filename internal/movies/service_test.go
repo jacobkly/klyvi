@@ -183,3 +183,31 @@ func TestGetMovieById_CachedRows(t *testing.T) {
 		})
 	}
 }
+
+func TestGetMovieList_LeavesOutAnimeWhenAsked(t *testing.T) {
+	spirited := map[string]any{"id": float64(129), "genre_ids": []any{float64(16)}, "original_language": "ja"}
+	coco := map[string]any{"id": float64(354912), "genre_ids": []any{float64(16)}, "original_language": "en"}
+	tmdb := &fakeTMDB{resp: map[string]any{"page": float64(1), "results": []any{spirited, coco}}}
+	svc := movies.NewService(tmdb, &fakeMovieRepo{})
+
+	tests := []struct {
+		name      string
+		withAnime bool
+		want      int
+	}{
+		{"with anime", true, 2},
+		{"without anime", false, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := svc.GetMovieList(context.Background(), "popular", 1, tt.withAnime)
+			if err != nil {
+				t.Fatalf("GetMovieList: %v", err)
+			}
+			results := got.(map[string]any)["results"].([]any)
+			if len(results) != tt.want {
+				t.Errorf("results = %d, want %d", len(results), tt.want)
+			}
+		})
+	}
+}

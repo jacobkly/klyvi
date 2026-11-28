@@ -10,8 +10,8 @@ const (
 	mediaTV
 )
 
-// maxRankings is the "Top 100" cap the client promises.
-const maxRankings = 100
+// maxRankings is how deep a top list goes: 1,000 titles, ten pages of 100.
+const maxRankings = 1000
 
 // Ranking is one entry in a top list, normalised from TMDB.
 type Ranking struct {
@@ -27,7 +27,7 @@ type Ranking struct {
 
 // normalizeRankings turns raw TMDB list results into ranked entries: dedup by
 // tmdb id (a title can repeat across pages), map genre ids to names, cap at
-// 100, and assign 1-based ranks in arrival order. resolved maps tmdb id →
+// maxRankings, and assign 1-based ranks in arrival order. resolved maps tmdb id →
 // internal media_id for the items already in the local catalog; absent ids
 // get a null media_id.
 func normalizeRankings(results []map[string]any, kind mediaKind, resolved map[int]int) []Ranking {

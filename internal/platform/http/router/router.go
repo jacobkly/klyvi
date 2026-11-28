@@ -248,6 +248,7 @@ func New(services Services) *chi.Mux {
 				r.Use(middleware.MaxBodyBytes(jsonBodyCap))
 				r.Get("/", trackingAPI.List)
 				r.Get("/lookup", trackingAPI.Lookup)
+				r.Get("/watched", trackingAPI.Watched)
 				r.Post("/", trackingAPI.Add)
 				// Scoped bulk delete of the whole list; the single-entry
 				// delete lives on /{media_id} below and does not collide.

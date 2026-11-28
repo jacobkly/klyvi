@@ -262,6 +262,23 @@ func (a *API) List(w http.ResponseWriter, r *http.Request) {
 		middleware.StatsFromContext(r.Context()), entries)
 }
 
+// Watched — GET /v1/tracking/watched. The TMDB ids of the films and shows
+// the user has seen through.
+func (a *API) Watched(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.UserUUIDFromContext(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "no user in context")
+		return
+	}
+	watched, err := a.service.Watched(r.Context(), userID)
+	if err != nil {
+		respondError(w, err)
+		return
+	}
+	response.WriteSuccess(w, http.StatusOK, "v1",
+		middleware.StatsFromContext(r.Context()), watched)
+}
+
 // MaxListTMDBIDs caps the tmdb_ids filter on the list. A collection band
 // asks for a few films, a franchise for a few dozen titles.
 const MaxListTMDBIDs = 100

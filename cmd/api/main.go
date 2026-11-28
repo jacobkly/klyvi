@@ -113,7 +113,12 @@ func main() {
 			WithAccountDeletion(supabaseClient, cfg.Supabase.StorageBucket)
 	}
 	onboardingService := onboarding.NewService(onboardingRepo, movieService)
-	rankingsService := rankings.NewService(cachedTMDB, rankings.NewRepository(dbConn))
+	// The top lists read 200 discover pages a day and keep the result
+	// themselves, so they skip the shared cache, where those pages would
+	// push out the catalog reads that page requests need. Computed at start,
+	// so the first visitor does not wait for TMDB.
+	rankingsService := rankings.NewService(tmdbClient, rankings.NewRepository(dbConn))
+	go rankingsService.Warm(context.Background())
 	// Imports are background work: their TMDB calls, including the detail
 	// fetches behind EnsureCached, take a capped share so page requests
 	// come first. Jobs a previous process left pending or running are dead,

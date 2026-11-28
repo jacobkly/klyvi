@@ -344,6 +344,57 @@ func (r *Repository) ListByUser(ctx context.Context, userID uuid.UUID, filters L
 	return entries, nil
 }
 
+// watchedStatuses are the statuses that mean the user has seen a title
+// through: finished it, or finished it and gone back.
+const watchedStatuses = `('completed', 'rewatching')`
+
+// WatchedTMDBIDs returns the TMDB ids of the films the user has watched, and
+// of the shows they have watched every aired season of (specials aside). A
+// show whose series row isn't cached yet is left out, since its seasons are
+// unknown.
+func (r *Repository) WatchedTMDBIDs(ctx context.Context, userID uuid.UUID) (movies []int, tv []int, err error) {
+	if err := r.db.SelectContext(ctx, &movies, `
+		select mi.id
+		from media_list ml
+		join media_index mi on mi.media_id = ml.media_id
+		where ml.user_id = $1 and ml.media_type = 'movie' and not ml.is_deleted
+			and ml.status in `+watchedStatuses+`
+		order by mi.id
+	`, userID); err != nil {
+		return nil, nil, fmt.Errorf("watched movies: %w", err)
+	}
+
+	if err := r.db.SelectContext(ctx, &tv, `
+		with done as (
+			select mi.id as tv_id, mi.season_number
+			from media_list ml
+			join media_index mi on mi.media_id = ml.media_id
+			where ml.user_id = $1 and ml.media_type = 'season' and not ml.is_deleted
+				and ml.status in `+watchedStatuses+`
+				and mi.season_number >= 1
+		),
+		aired as (
+			select tvs.tv_id, (s->>'season_number')::int as season_number
+			from tv_series tvs
+			cross join lateral jsonb_array_elements(
+				case when jsonb_typeof(tvs.seasons) = 'array' then tvs.seasons else '[]'::jsonb end
+			) s
+			where tvs.tv_id in (select tv_id from done)
+				and (s->>'season_number')::int >= 1
+				and nullif(s->>'air_date', '')::date <= current_date
+		)
+		select a.tv_id
+		from aired a
+		left join done d on d.tv_id = a.tv_id and d.season_number = a.season_number
+		group by a.tv_id
+		having count(*) = count(d.tv_id)
+		order by a.tv_id
+	`, userID); err != nil {
+		return nil, nil, fmt.Errorf("watched shows: %w", err)
+	}
+	return movies, tv, nil
+}
+
 // EpisodeCount is the number of episodes in the season behind mediaID, or nil
 // when it is a movie, unknown, or its season isn't cached yet.
 func (r *Repository) EpisodeCount(ctx context.Context, mediaID int) (*int, error) {

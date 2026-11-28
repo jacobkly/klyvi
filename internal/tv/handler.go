@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"klyvi-api/internal/anime"
 	"klyvi-api/internal/platform/http/middleware"
 	"klyvi-api/internal/platform/http/response"
 )
@@ -96,8 +97,13 @@ func (a *API) GetTvList(w http.ResponseWriter, r *http.Request) {
 
 	// Absent or non-numeric page falls back to 1; the service clamps range.
 	page, _ := strconv.Atoi(query.Get("page"))
+	withAnime, ok := anime.Param(query.Get("anime"))
+	if !ok {
+		response.WriteError(w, http.StatusBadRequest, "anime must be true or false")
+		return
+	}
 
-	data, err := a.service.GetTvList(r.Context(), listType, page)
+	data, err := a.service.GetTvList(r.Context(), listType, page, withAnime)
 	if err != nil {
 		respondError(w, err)
 		return

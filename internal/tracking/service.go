@@ -23,6 +23,7 @@ type TrackingRepository interface {
 	ResetScoresByMediaType(ctx context.Context, userID uuid.UUID, mediaType string) (int64, error)
 	DeleteByMediaType(ctx context.Context, userID uuid.UUID, mediaType string) (int64, error)
 	EpisodeCount(ctx context.Context, mediaID int) (*int, error)
+	WatchedTMDBIDs(ctx context.Context, userID uuid.UUID) (movies []int, tv []int, err error)
 }
 
 // FeedInvalidator drops a user's cached recommendations. The reco feed cache
@@ -213,6 +214,29 @@ type Cursor struct {
 
 // ParseCursor reads the "<updated_at>,<id>" form a client builds from the
 // last row it holds. updated_at is RFC 3339 as the list returns it.
+// Watched is what the user has seen through, as TMDB ids, so a list of
+// titles from anywhere can mark them.
+type Watched struct {
+	Movies []int `json:"movies"`
+	TV     []int `json:"tv"`
+}
+
+// Watched returns the films the user has completed or is rewatching, and the
+// shows they have done so for every aired season of.
+func (s *Service) Watched(ctx context.Context, userID uuid.UUID) (*Watched, error) {
+	movies, tv, err := s.repo.WatchedTMDBIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if movies == nil {
+		movies = []int{}
+	}
+	if tv == nil {
+		tv = []int{}
+	}
+	return &Watched{Movies: movies, TV: tv}, nil
+}
+
 func ParseCursor(raw string) (*Cursor, error) {
 	at, id, ok := strings.Cut(raw, ",")
 	if !ok {

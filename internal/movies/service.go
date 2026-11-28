@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 
+	"klyvi-api/internal/anime"
 	"klyvi-api/internal/platform/tmdb"
 	"klyvi-api/internal/toprated"
 )
@@ -275,13 +276,19 @@ func (s *Service) GetTopRatedMovies(ctx context.Context) (interface{}, error) {
 	return upcoming, nil
 }
 
-func (s *Service) GetMovieList(ctx context.Context, listType string, page int) (interface{}, error) {
+// GetMovieList returns one page of a browse list, without its anime when
+// withAnime is false. That page can then hold fewer than 20.
+func (s *Service) GetMovieList(ctx context.Context, listType string, page int, withAnime bool) (interface{}, error) {
 	endpoint, err := listEndpoint(listType, page)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.client.TMDBRequest(ctx, "GET", endpoint, nil)
+	resp, err := s.client.TMDBRequest(ctx, "GET", endpoint, nil)
+	if err != nil || withAnime {
+		return resp, err
+	}
+	return anime.Drop(resp), nil
 }
 
 // tmdbMaxPage is TMDB's hard upper bound on the page parameter.
