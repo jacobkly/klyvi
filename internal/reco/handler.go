@@ -24,10 +24,11 @@ func NewAPI(orch *Orchestrator) *API {
 	return &API{orch: orch}
 }
 
-// Feed — GET /v1/reco/feed?media=all|movie|tv. Returns the top-K
+// Feed — GET /v1/reco/feed?media=all|movie|tv&mood=. Returns the top-K
 // recommendations for the authenticated user: films and series mixed, or one
-// of them alone. UUID is read from request context (placed there by the JWT
-// middleware); no user id is accepted from the request.
+// of them alone, in any mood or narrowed to one (see Mood). UUID is read from
+// request context (placed there by the JWT middleware); no user id is
+// accepted from the request.
 func (a *API) Feed(w http.ResponseWriter, r *http.Request) {
 	userID, ok := middleware.UserUUIDFromContext(r.Context())
 	if !ok {
@@ -39,6 +40,15 @@ func (a *API) Feed(w http.ResponseWriter, r *http.Request) {
 	media, ok := ParseFeedMedia(q.Get("media"))
 	if !ok {
 		response.WriteError(w, http.StatusBadRequest, "media must be movie, tv, or all")
+		return
+	}
+	mood, ok := ParseMood(q.Get("mood"))
+	if !ok {
+		response.WriteError(w, http.StatusBadRequest, "mood must be any, short, slow, light, heavy, or old")
+		return
+	}
+	if mood.FilmsOnly() && media == FeedTV {
+		response.WriteError(w, http.StatusBadRequest, "the short mood holds films only, so it cannot pair with media=tv")
 		return
 	}
 	limit := atoiDefault(q.Get("limit"), defaultFeedLimit)
@@ -53,7 +63,7 @@ func (a *API) Feed(w http.ResponseWriter, r *http.Request) {
 		offset = 0
 	}
 
-	scored, err := a.orch.Feed(r.Context(), userID, media, limit, offset)
+	scored, err := a.orch.MoodFeed(r.Context(), userID, media, mood, limit, offset)
 	if err != nil {
 		log.Printf("reco: %v", err)
 		response.WriteError(w, http.StatusInternalServerError, "internal server error")

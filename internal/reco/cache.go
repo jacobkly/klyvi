@@ -18,7 +18,7 @@ var errFeedComputeAborted = errors.New("reco: feed computation aborted")
 // FeedCache holds each user's ranked feed, maxFeedDepth deep, so later pages
 // and the other screens that open on the feed reuse one computation instead
 // of reloading the history, the seen set and the candidate pool. Each media
-// filter of a user's feed is its own entry.
+// and mood of a user's feed is its own entry.
 //
 // An entry lasts until its TTL lapses or Invalidate reports a write that
 // changes the user's signal. There is one API instance, so every such write
@@ -39,8 +39,8 @@ type feedFlight struct {
 	stale  bool // a write landed mid-flight; guarded by FeedCache.mu
 }
 
-// NewFeedCache holds up to maxFeeds feeds, each for ttl. A user's films-only,
-// series-only and mixed feeds count as three.
+// NewFeedCache holds up to maxFeeds feeds, each for ttl. Each media and mood a
+// user asks for counts as one: films only, series only and mixed are three.
 func NewFeedCache(ttl time.Duration, maxFeeds int) *FeedCache {
 	return &FeedCache{
 		ready:   cache.NewTTL[[]Scored](maxFeeds, ttl),
@@ -48,18 +48,18 @@ func NewFeedCache(ttl time.Duration, maxFeeds int) *FeedCache {
 	}
 }
 
-// feedKey names one media filter of a user's feed in the cache.
-func feedKey(userID uuid.UUID, media FeedMedia) string {
-	return userID.String() + "/" + string(media)
+// feedKey names one media and mood of a user's feed in the cache.
+func feedKey(userID uuid.UUID, media FeedMedia, mood Mood) string {
+	return userID.String() + "/" + string(media) + "/" + string(mood)
 }
 
-// ranked returns the user's cached ranking for the media, or computes it with
-// compute. Concurrent misses for one feed share a single computation. A
-// result that a write overtook still goes to the callers who asked before the
-// write, but it is not cached. The returned slice is shared and must not be
-// modified.
-func (c *FeedCache) ranked(ctx context.Context, userID uuid.UUID, media FeedMedia, compute func(context.Context) ([]Scored, error)) ([]Scored, error) {
-	key := feedKey(userID, media)
+// ranked returns the user's cached ranking for the media and mood, or
+// computes it with compute. Concurrent misses for one feed share a single
+// computation. A result that a write overtook still goes to the callers who
+// asked before the write, but it is not cached. The returned slice is shared
+// and must not be modified.
+func (c *FeedCache) ranked(ctx context.Context, userID uuid.UUID, media FeedMedia, mood Mood, compute func(context.Context) ([]Scored, error)) ([]Scored, error) {
+	key := feedKey(userID, media, mood)
 
 	c.mu.Lock()
 	if r, ok := c.ready.Get(key); ok {
@@ -76,7 +76,7 @@ func (c *FeedCache) ranked(ctx context.Context, userID uuid.UUID, media FeedMedi
 		// The flight runs on its first caller's context. If that request
 		// went away mid-compute, this one is still live and starts over.
 		if isContextErr(f.err) && ctx.Err() == nil {
-			return c.ranked(ctx, userID, media, compute)
+			return c.ranked(ctx, userID, media, mood, compute)
 		}
 		return f.ranked, f.err
 	}
@@ -111,7 +111,7 @@ func isContextErr(err error) bool {
 	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
-// Invalidate drops every media filter of the user's cached feed after a write
+// Invalidate drops every media and mood of the user's cached feed after a write
 // that changes their signal or seen set. A computation already running for
 // them finishes for its own callers but is not cached, and later callers
 // start a fresh one.
@@ -119,11 +119,13 @@ func (c *FeedCache) Invalidate(userID uuid.UUID) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, m := range feedMedia {
-		key := feedKey(userID, m)
-		c.ready.Remove(key)
-		if f, ok := c.flights[key]; ok {
-			f.stale = true
-			delete(c.flights, key)
+		for _, mood := range moods {
+			key := feedKey(userID, m, mood)
+			c.ready.Remove(key)
+			if f, ok := c.flights[key]; ok {
+				f.stale = true
+				delete(c.flights, key)
+			}
 		}
 	}
 }

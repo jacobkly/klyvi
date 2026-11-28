@@ -147,8 +147,18 @@ func (o *Orchestrator) Wait() {
 //
 // Filtering (already-seen) and diversification wrap whichever tier runs.
 func (o *Orchestrator) Feed(ctx context.Context, userID uuid.UUID, media FeedMedia, limit, offset int) ([]Scored, error) {
+	return o.MoodFeed(ctx, userID, media, MoodAny, limit, offset)
+}
+
+// MoodFeed is Feed narrowed to the titles that fit a mood. It stays as full
+// as the plain feed: when the user's taste holds few titles in the mood, the
+// most voted ones that fit follow it. The zero mood is MoodAny.
+func (o *Orchestrator) MoodFeed(ctx context.Context, userID uuid.UUID, media FeedMedia, mood Mood, limit, offset int) ([]Scored, error) {
 	if media == "" {
 		media = FeedAll
+	}
+	if mood == "" {
+		mood = MoodAny
 	}
 	if limit <= 0 {
 		limit = o.cfg.FeedSize
@@ -165,7 +175,7 @@ func (o *Orchestrator) Feed(ctx context.Context, userID uuid.UUID, media FeedMed
 	}
 
 	if o.cache == nil {
-		ranked, err := o.rank(ctx, userID, media, want)
+		ranked, err := o.rank(ctx, userID, media, mood, want)
 		if err != nil {
 			return nil, err
 		}
@@ -180,8 +190,8 @@ func (o *Orchestrator) Feed(ctx context.Context, userID uuid.UUID, media FeedMed
 		return page, nil
 	}
 
-	ranked, err := o.cache.ranked(ctx, userID, media, func(ctx context.Context) ([]Scored, error) {
-		ranked, err := o.rank(ctx, userID, media, maxFeedDepth)
+	ranked, err := o.cache.ranked(ctx, userID, media, mood, func(ctx context.Context) ([]Scored, error) {
+		ranked, err := o.rank(ctx, userID, media, mood, maxFeedDepth)
 		if err != nil {
 			return nil, err
 		}
@@ -209,9 +219,13 @@ func pageOf(ranked []Scored, offset, limit int) []Scored {
 }
 
 // rank loads the user's signal, builds and scores the candidate pool of the
-// given media, and returns the top depth items in feed order.
-func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMedia, depth int) ([]Scored, error) {
+// given media and mood, and returns the top depth items in feed order.
+func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMedia, mood Mood, depth int) ([]Scored, error) {
 	cfg := o.cfg.ForMedia(media)
+	rule, inMood := moodRules[mood]
+	if inMood && rule.filmsOnly && media == FeedTV {
+		return []Scored{}, nil
+	}
 
 	// The history and the seen set are independent reads; load them together
 	// so the feed waits for one round trip, not two.
@@ -251,7 +265,12 @@ func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMed
 	// the feed. Size is independent of the requested page so pagination stays
 	// stable — every page ranks the same pool, and MMR's greedy selection is
 	// prefix-stable, so page 2 continues page 1 without dupes.
-	cands, err := BuildCandidatePool(ctx, o.catalog, user.Liked, cfg)
+	var cands []Candidate
+	if inMood {
+		cands, err = BuildMoodPool(ctx, o.catalog, user.Liked, cfg, rule)
+	} else {
+		cands, err = BuildCandidatePool(ctx, o.catalog, user.Liked, cfg)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -278,7 +297,16 @@ func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMed
 	// score order. Rank down to `depth` (the deepest item the caller needs);
 	// MMR's greedy order is prefix-stable, so ranking deeper never disturbs
 	// earlier pages.
-	ranked := MMRReorderCalibrated(scored, depth, cfg.MMRLambda, FeedTypeBound(cfg, user.Liked), FeedCalibration(cfg, user.Liked))
+	// A mood sets the genre mix itself, so its feed is not pulled back toward
+	// the mix of the user's likes.
+	bound, cal := FeedTypeBound(cfg, user.Liked), FeedCalibration(cfg, user.Liked)
+	if inMood {
+		cal = Calibration{}
+	}
+	ranked := MMRReorderCalibrated(scored, depth, cfg.MMRLambda, bound, cal)
+	if inMood && len(ranked) < depth {
+		ranked = append(ranked, popularFill(filtered, ranked, cfg, depth-len(ranked), bound)...)
+	}
 	AddBecauseReasons(ranked, Anchors(interactions, user.Liked, history), o.reasonIDF)
 	return ranked, nil
 }

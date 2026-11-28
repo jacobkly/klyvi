@@ -169,6 +169,7 @@ func rowsToCandidates(rows []movies.RecoCandidateRow) []reco.Candidate {
 			Year:        year,
 			VoteAverage: row.VoteAverage,
 			VoteCount:   row.VoteCount,
+			Runtime:     row.Runtime,
 		}
 		cands = append(cands, reco.Candidate{
 			MediaID:      row.MediaID,

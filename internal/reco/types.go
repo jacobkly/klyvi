@@ -18,6 +18,9 @@ type MediaFeatures struct {
 	Year        int     `json:"year"` // 0 if unknown
 	VoteAverage float64 `json:"vote_average"`
 	VoteCount   int     `json:"vote_count"`
+	// Runtime is a film's length in minutes, 0 when unknown and for a
+	// series. Only the short mood reads it.
+	Runtime int `json:"-"`
 	// FactIDs are the title's open-data facts (see FactIndex), nil when
 	// Wikidata did not match it or the fact term is off.
 	FactIDs []int `json:"-"`

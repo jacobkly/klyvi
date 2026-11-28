@@ -92,3 +92,27 @@ func TestFeedHandler_RejectsAnUnknownMedia(t *testing.T) {
 		})
 	}
 }
+
+// ?mood= narrows the feed. An unknown mood is the caller's mistake, and the
+// short mood holds films only, so it cannot pair with media=tv.
+func TestFeedHandler_ReadsTheMood(t *testing.T) {
+	cases := []struct {
+		query string
+		want  int
+	}{
+		{"?mood=light", http.StatusOK},
+		{"?mood=any&media=tv", http.StatusOK},
+		{"?mood=short&media=movie", http.StatusOK},
+		{"?mood=short", http.StatusOK},
+		{"?mood=short&media=tv", http.StatusBadRequest},
+		{"?mood=funny", http.StatusBadRequest},
+		{"?mood=Light", http.StatusBadRequest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.query, func(t *testing.T) {
+			if rec := getFeed(t, tc.query); rec.Code != tc.want {
+				t.Errorf("status = %d, want %d: %s", rec.Code, tc.want, rec.Body)
+			}
+		})
+	}
+}

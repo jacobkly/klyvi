@@ -355,7 +355,7 @@ func TestFeedCache_WriteDuringComputeIsNotCached(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if _, err := fc.ranked(ctx, user, FeedAll, compute); err != nil {
+		if _, err := fc.ranked(ctx, user, FeedAll, MoodAny, compute); err != nil {
 			t.Errorf("first ranked: %v", err)
 		}
 	}()
@@ -364,7 +364,7 @@ func TestFeedCache_WriteDuringComputeIsNotCached(t *testing.T) {
 	close(release)
 	<-done
 
-	if _, err := fc.ranked(ctx, user, FeedAll, compute); err != nil {
+	if _, err := fc.ranked(ctx, user, FeedAll, MoodAny, compute); err != nil {
 		t.Fatalf("second ranked: %v", err)
 	}
 	if n := computes.Load(); n != 2 {
@@ -389,7 +389,7 @@ func TestFeedCache_ConcurrentMissesShareOneCompute(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := fc.ranked(ctx, user, FeedAll, compute); err != nil {
+			if _, err := fc.ranked(ctx, user, FeedAll, MoodAny, compute); err != nil {
 				t.Errorf("ranked: %v", err)
 			}
 		}()
@@ -415,7 +415,7 @@ func TestFeedCache_JoinerOutlivesALeaderThatHungUp(t *testing.T) {
 	leaderDone := make(chan struct{})
 	go func() {
 		defer close(leaderDone)
-		_, _ = fc.ranked(leaderCtx, user, FeedAll, func(ctx context.Context) ([]Scored, error) {
+		_, _ = fc.ranked(leaderCtx, user, FeedAll, MoodAny, func(ctx context.Context) ([]Scored, error) {
 			close(started)
 			<-ctx.Done()
 			return nil, ctx.Err()
@@ -425,7 +425,7 @@ func TestFeedCache_JoinerOutlivesALeaderThatHungUp(t *testing.T) {
 
 	joinerDone := make(chan error, 1)
 	go func() {
-		ranked, err := fc.ranked(context.Background(), user, FeedAll, func(context.Context) ([]Scored, error) {
+		ranked, err := fc.ranked(context.Background(), user, FeedAll, MoodAny, func(context.Context) ([]Scored, error) {
 			return []Scored{{Score: 1}}, nil
 		})
 		if err == nil && len(ranked) != 1 {
@@ -456,13 +456,13 @@ func TestFeedCache_PanickedComputeDoesNotWedgeTheUser(t *testing.T) {
 
 	func() {
 		defer func() { _ = recover() }()
-		_, _ = fc.ranked(ctx, user, FeedAll, func(context.Context) ([]Scored, error) { panic("scorer bug") })
+		_, _ = fc.ranked(ctx, user, FeedAll, MoodAny, func(context.Context) ([]Scored, error) { panic("scorer bug") })
 	}()
 
 	waitCtx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	ran := false
-	if _, err := fc.ranked(waitCtx, user, FeedAll, func(context.Context) ([]Scored, error) {
+	if _, err := fc.ranked(waitCtx, user, FeedAll, MoodAny, func(context.Context) ([]Scored, error) {
 		ran = true
 		return []Scored{}, nil
 	}); err != nil {
