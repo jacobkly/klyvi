@@ -57,14 +57,17 @@ const (
 	genreWar       = 10752
 )
 
-// moodRule is what a title needs to fit a mood. Each limit applies only when
-// it is set.
+// moodRule is what a title needs to fit a mood, and a narrow on top of it
+// (see ruleFor). Each limit applies only when it is set.
 type moodRule struct {
-	anyGenres  []int // at least one of these
-	noGenres   []int // none of these
-	maxRuntime int   // a known runtime of at most this many minutes
-	beforeYear int   // a known year before this one
-	filmsOnly  bool
+	anyGenres   []int // at least one of these
+	allGenres   []int // every one of these
+	noGenres    []int // none of these
+	anyKeywords []int // at least one of these
+	maxRuntime  int   // a known runtime of at most this many minutes
+	fromYear    int   // a known year of at least this one
+	beforeYear  int   // a known year before this one
+	filmsOnly   bool
 }
 
 // moodRules holds every mood but MoodAny, which fits everything.
@@ -81,23 +84,46 @@ func (r moodRule) fits(c Candidate) bool {
 	if f == nil || (r.filmsOnly && c.MediaType == "tv") {
 		return false
 	}
-	if len(r.anyGenres) > 0 && !sharesGenre(f.GenreIDs, r.anyGenres) {
+	if len(r.anyGenres) > 0 && !sharesID(f.GenreIDs, r.anyGenres) {
 		return false
 	}
-	if sharesGenre(f.GenreIDs, r.noGenres) {
+	for _, g := range r.allGenres {
+		if !slices.Contains(f.GenreIDs, g) {
+			return false
+		}
+	}
+	if sharesID(f.GenreIDs, r.noGenres) {
+		return false
+	}
+	if len(r.anyKeywords) > 0 && !sharesID(f.KeywordIDs, r.anyKeywords) {
 		return false
 	}
 	if r.maxRuntime > 0 && (f.Runtime <= 0 || f.Runtime > r.maxRuntime) {
 		return false
 	}
-	if r.beforeYear > 0 && (f.Year <= 0 || f.Year >= r.beforeYear) {
+	if (r.fromYear > 0 || r.beforeYear > 0) && f.Year <= 0 {
+		return false
+	}
+	if r.fromYear > 0 && f.Year < r.fromYear {
+		return false
+	}
+	if r.beforeYear > 0 && f.Year >= r.beforeYear {
 		return false
 	}
 	return true
 }
 
-func sharesGenre(have, want []int) bool {
+func sharesID(have, want []int) bool {
 	return slices.ContainsFunc(have, func(g int) bool { return slices.Contains(want, g) })
+}
+
+// drawGenres are the genres a mood's top-up draws from: the narrow's, which
+// every title needs, over the mood's own.
+func (r moodRule) drawGenres() []int {
+	if len(r.allGenres) > 0 {
+		return r.allGenres
+	}
+	return r.anyGenres
 }
 
 // keepFitting returns the candidates that fit the rule, in their order.
@@ -113,8 +139,9 @@ func keepFitting(cs []Candidate, r moodRule) []Candidate {
 
 // BuildMoodPool is BuildCandidatePool narrowed to a mood. Each type's taste
 // draw keeps only what fits, then tops up with the most voted titles that
-// fit: those in the mood's genres, or the most voted overall when the mood
-// has no genres. Taste fits keep their place ahead of the top-up.
+// fit: those with the rule's keywords or in its genres, or the most voted
+// overall when it has neither. Taste fits keep their place ahead of the
+// top-up.
 func BuildMoodPool(ctx context.Context, catalog candidateSource, liked []SignalItem, cfg Config, r moodRule) ([]Candidate, error) {
 	genreIDs, keywordIDs := likedFeatureIDs(liked)
 	quota := seriesQuota(cfg.TVShare)
@@ -127,14 +154,14 @@ func BuildMoodPool(ctx context.Context, catalog candidateSource, liked []SignalI
 	if quota < candidatePoolSize {
 		g.Go(func() (err error) {
 			films, err = drawMoodCandidates(gctx, r, catalog.CandidatesByTaste, catalog.SampleMovieCandidates,
-				r.anyGenres, genreIDs, keywordIDs, cfg.QualityFloorVotes, candidatePoolSize)
+				r.drawGenres(), genreIDs, keywordIDs, cfg.QualityFloorVotes, candidatePoolSize)
 			return err
 		})
 	}
 	if quota > 0 {
 		g.Go(func() (err error) {
 			series, err = drawMoodCandidates(gctx, r, catalog.SeriesCandidatesByTaste, catalog.SampleSeriesCandidates,
-				TVGenresFor(r.anyGenres), TVGenresFor(genreIDs), keywordIDs, cfg.QualityFloorVotes, quota)
+				TVGenresFor(r.drawGenres()), TVGenresFor(genreIDs), keywordIDs, cfg.QualityFloorVotes, quota)
 			return err
 		})
 	}
@@ -147,7 +174,8 @@ func BuildMoodPool(ctx context.Context, catalog candidateSource, liked []SignalI
 }
 
 // drawMoodCandidates is drawCandidates for one type in a mood. moodGenres is
-// the mood's genres in that type's genre space.
+// the rule's draw genres in that type's genre space. Keywords are the same
+// ids for both types.
 func drawMoodCandidates(
 	ctx context.Context,
 	r moodRule,
@@ -165,8 +193,8 @@ func drawMoodCandidates(
 	}
 
 	var top []Candidate
-	if len(moodGenres) > 0 {
-		top, err = byTaste(ctx, moodGenres, nil, minVotes, limit)
+	if len(moodGenres) > 0 || len(r.anyKeywords) > 0 {
+		top, err = byTaste(ctx, moodGenres, r.anyKeywords, minVotes, limit)
 	} else {
 		top, err = popular(ctx, limit)
 	}

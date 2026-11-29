@@ -154,6 +154,15 @@ func (o *Orchestrator) Feed(ctx context.Context, userID uuid.UUID, media FeedMed
 // as the plain feed: when the user's taste holds few titles in the mood, the
 // most voted ones that fit follow it. The zero mood is MoodAny.
 func (o *Orchestrator) MoodFeed(ctx context.Context, userID uuid.UUID, media FeedMedia, mood Mood, limit, offset int) ([]Scored, error) {
+	return o.NarrowFeed(ctx, userID, media, mood, Narrow{}, limit, offset)
+}
+
+// NarrowFeed is MoodFeed narrowed further, by the genres, subgenres and years
+// Advanced Find picks (see Narrow). It fills the same way a mood feed does. A
+// narrowed feed is ranked for each request and never cached: its choices make
+// too many feeds to keep, and each is asked for rarely. The zero Narrow is
+// MoodFeed, cache and all.
+func (o *Orchestrator) NarrowFeed(ctx context.Context, userID uuid.UUID, media FeedMedia, mood Mood, narrow Narrow, limit, offset int) ([]Scored, error) {
 	if media == "" {
 		media = FeedAll
 	}
@@ -174,8 +183,9 @@ func (o *Orchestrator) MoodFeed(ctx context.Context, userID uuid.UUID, media Fee
 		want = maxFeedDepth
 	}
 
-	if o.cache == nil {
-		ranked, err := o.rank(ctx, userID, media, mood, want)
+	rule, narrowed := ruleFor(mood, narrow)
+	if o.cache == nil || !narrow.IsZero() {
+		ranked, err := o.rank(ctx, userID, media, rule, narrowed, want)
 		if err != nil {
 			return nil, err
 		}
@@ -191,7 +201,7 @@ func (o *Orchestrator) MoodFeed(ctx context.Context, userID uuid.UUID, media Fee
 	}
 
 	ranked, err := o.cache.ranked(ctx, userID, media, mood, func(ctx context.Context) ([]Scored, error) {
-		ranked, err := o.rank(ctx, userID, media, mood, maxFeedDepth)
+		ranked, err := o.rank(ctx, userID, media, rule, narrowed, maxFeedDepth)
 		if err != nil {
 			return nil, err
 		}
@@ -219,10 +229,10 @@ func pageOf(ranked []Scored, offset, limit int) []Scored {
 }
 
 // rank loads the user's signal, builds and scores the candidate pool of the
-// given media and mood, and returns the top depth items in feed order.
-func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMedia, mood Mood, depth int) ([]Scored, error) {
+// given media, narrowed by rule when inMood (see ruleFor), and returns the top
+// depth items in feed order.
+func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMedia, rule moodRule, inMood bool, depth int) ([]Scored, error) {
 	cfg := o.cfg.ForMedia(media)
-	rule, inMood := moodRules[mood]
 	if inMood && rule.filmsOnly && media == FeedTV {
 		return []Scored{}, nil
 	}
