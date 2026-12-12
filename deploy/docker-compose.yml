@@ -1,5 +1,7 @@
-# Klyvi API. The shared edge stack (deploy/edge) reaches it over the external
-# `edge` network as http://klyvi-api:8080.
+# Klyvi, the API and the website. The shared edge stack (deploy/edge) reaches
+# them over the external `edge` network as http://klyvi-api:8080 and
+# http://klyvi-web:3000. One `docker compose pull && docker compose up -d`
+# covers both.
 services:
   klyvi-api:
     image: ghcr.io/jacobkly/klyvi:latest
@@ -25,6 +27,34 @@ services:
     networks:
       - edge
     # No ports — reachable only through the tunnel, over the edge network.
+
+  # The website, built from the klyvi-web repo. Its settings (API and Supabase
+  # URLs, sign-in providers) are baked into the image at build time, and it
+  # reads nothing else at run time, so it needs no env_file.
+  klyvi-web:
+    image: ghcr.io/jacobkly/klyvi-web:latest
+    restart: unless-stopped
+    # Same cap as the API. Node's heap limit sits under it, so it collects
+    # harder before the kill.
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      NODE_OPTIONS: --max-old-space-size=384
+    # Room for in-flight requests to finish before SIGKILL.
+    stop_grace_period: 20s
+    labels:
+      # Opt into the edge stack's Watchtower auto-updates.
+      - "com.centurylinklabs.watchtower.enable=true"
+    # Capped at 30 MB like the API's. Next writes no request lines, so these
+    # hold start-up messages and server errors, not IP addresses.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - edge
+    # No ports, the same as the API.
 
 networks:
   edge:

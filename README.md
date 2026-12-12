@@ -13,7 +13,7 @@ This repository (`klyvi`) is the backend REST API, built with Go. It is the only
 
 ## Why Separate Repos?
 
-- The API and the web app deploy on their own schedules, to different hosts
+- The API and the web app build and deploy on their own schedules, as separate images
 - Each side keeps a simpler build, test, and CI setup
 - The web app stays a thin client, so no scoring logic leaks into it
 
@@ -31,10 +31,10 @@ This repository (`klyvi`) is the backend REST API, built with Go. It is the only
 
 - The API runs as a Docker container on a home server, reachable only through a Cloudflare tunnel
 - GitHub Actions builds the image on every push to `main` and publishes it to GHCR. Watchtower on the server pulls the new image
-- The web client is hosted on Vercel
+- The web client runs beside it as a second container, from an image the klyvi-web repo builds the same way, behind the same tunnel
 - A daily GitHub Actions job keeps the free Supabase project from pausing
 
-The deploy files live in `deploy/`: the API service, plus a shared edge stack with the tunnel and the auto-updater.
+The deploy files live in `deploy/`: the API and web services, plus a shared edge stack with the tunnel and the auto-updater.
 
 ## What the API Does
 
