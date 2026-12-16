@@ -223,27 +223,43 @@ func TestReadinessIsMountedAndUnthrottled(t *testing.T) {
 
 // Every API response tells the browser not to guess its type, and CORS does
 // not offer credentials, since the client sends a Bearer token, not cookies.
+// Only the public catalog, which a CDN may store, answers any site. The rest
+// name the sites allowed, and a site not on the list gets nothing.
 func TestResponsesAreNosniffAndCORSHasNoCredentials(t *testing.T) {
 	r := router.New(router.Services{
 		Users:      users.NewService(nil),
 		Onboarding: onboarding.NewService(emptyPool{}, nil),
-		AuthMW:     func(next http.Handler) http.Handler { return next },
+		AuthMW: func(http.Handler) http.Handler { // every private route: signed out
+			return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) })
+		},
 	})
 
-	for _, path := range []string{"/health", "/v1/onboarding/pool", "/v1/no-such-route"} {
-		req := httptest.NewRequest(http.MethodGet, path, nil)
-		req.Header.Set("Origin", "http://localhost:3000")
+	const ours, other = "http://localhost:3000", "https://example.com"
+	for _, tc := range []struct{ path, origin, want string }{
+		{"/health", ours, ours},
+		{"/health", other, ""},
+		{"/v1/no-such-route", ours, ours},
+		{"/v1/users/me", ours, ours},
+		{"/v1/users/me", other, ""},
+		{"/v1/onboarding/pool", ours, "*"},
+		{"/v1/onboarding/pool", other, "*"},
+		{"/v1/onboarding/pool", "", "*"}, // a server's fetch, stored and then served to browsers
+	} {
+		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
 
 		if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
-			t.Errorf("%s: X-Content-Type-Options = %q, want nosniff", path, got)
+			t.Errorf("%s: X-Content-Type-Options = %q, want nosniff", tc.path, got)
 		}
-		if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:3000" {
-			t.Errorf("%s: Access-Control-Allow-Origin = %q, want the origin", path, got)
+		if got := rec.Header().Get("Access-Control-Allow-Origin"); got != tc.want {
+			t.Errorf("%s from %q: Access-Control-Allow-Origin = %q, want %q", tc.path, tc.origin, got, tc.want)
 		}
 		if got := rec.Header().Get("Access-Control-Allow-Credentials"); got != "" {
-			t.Errorf("%s: Access-Control-Allow-Credentials = %q, want none", path, got)
+			t.Errorf("%s: Access-Control-Allow-Credentials = %q, want none", tc.path, got)
 		}
 	}
 }

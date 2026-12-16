@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 )
 
@@ -9,6 +10,12 @@ import (
 // stale-while-revalidate (seconds; swr omitted when 0). Only 2xx responses get
 // the header, so a transient upstream error is never cached at the browser or
 // CDN. Apply it only to public catalog reads — never to per-user routes.
+//
+// A cacheable response also allows every origin, in place of the one the CORS
+// handler named. A CDN gives one stored copy to everyone, and Cloudflare
+// ignores Vary on Origin, so a copy naming one site, or none, would fail in
+// the browser for the rest. These routes hold nothing private, and anyone can
+// already read them without a browser.
 func CacheControl(maxAge, swr int) func(http.Handler) http.Handler {
 	value := "public, max-age=" + strconv.Itoa(maxAge)
 	if swr > 0 {
@@ -34,7 +41,10 @@ func (w *cacheControlWriter) WriteHeader(status int) {
 	if !w.wroteHeader {
 		w.wroteHeader = true
 		if status >= 200 && status < 300 {
-			w.Header().Set("Cache-Control", w.value)
+			h := w.Header()
+			h.Set("Cache-Control", w.value)
+			h.Set("Access-Control-Allow-Origin", "*")
+			h["Vary"] = slices.DeleteFunc(h["Vary"], func(v string) bool { return v == "Origin" })
 		}
 	}
 	w.ResponseWriter.WriteHeader(status)
