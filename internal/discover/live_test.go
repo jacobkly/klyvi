@@ -3,15 +3,13 @@ package discover
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
-	"github.com/joho/godotenv"
-
 	"klyvi-api/config"
 	"klyvi-api/internal/anime"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/tmdb"
 )
 
@@ -19,22 +17,9 @@ import (
 // date field as discover sends them.
 func liveService(t *testing.T) *Service {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping TMDB integration test in short mode")
-	}
-	dir, _ := os.Getwd()
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			break
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found")
-		}
-		dir = parent
-	}
-	if err := godotenv.Load(filepath.Join(dir, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
+	testenv.Load(t)
+	if os.Getenv("TMDB_API_KEY") == "" {
+		t.Skip("TMDB_API_KEY not set")
 	}
 	return NewService(tmdb.NewClient(config.NewTMDB().APIKey))
 }

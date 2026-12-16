@@ -270,10 +270,17 @@ Health check:
 curl http://localhost:8080/health
 ```
 
-Tests:
+Tests use the local database above, always. They read `.env.local` even when the
+hosted settings are exported in the shell, because a full run reads about 80 MB and
+the hosted database has a monthly cap. Only the TMDB key comes from `.env.dev`.
+Start the stack and migrate it first, or every database test is skipped and the run
+still passes:
 
 ```bash
-# Sequential to dodge Supabase's pooler connection limit when run in parallel
+npx supabase start
+go run ./cmd/migrate up
+
+# Sequential, because the packages share one database
 go test -p 1 ./...
 
 # Fast loop, skips DB- and TMDB-touching tests

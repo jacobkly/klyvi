@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/errlog"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 )
 
 // openTx returns a transaction that is rolled back when the test ends, so
@@ -23,26 +23,7 @@ import (
 // the migration too, and the rollback takes it away again.
 func openTx(t *testing.T) *sqlx.Tx {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-	root, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(root, ".env.dev")); err == nil {
-			break
-		}
-		parent := filepath.Dir(root)
-		if parent == root {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		root = parent
-	}
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	root := testenv.Load(t)
 	conn, err := db.New(*config.NewDB())
 	if err != nil {
 		t.Skipf("DB unreachable: %v", err)

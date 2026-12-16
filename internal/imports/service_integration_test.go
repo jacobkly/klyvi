@@ -12,43 +12,24 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/imports"
 	"klyvi-api/internal/interactions"
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/tmdb"
 	"klyvi-api/internal/tracking"
 	"klyvi-api/internal/tv"
 	"klyvi-api/internal/users"
 )
 
-func findRepoRoot(t *testing.T) string {
-	t.Helper()
-	dir, _ := os.Getwd()
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-}
-
 func setupImports(t *testing.T) (*imports.Service, *sqlx.DB, uuid.UUID) {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB + TMDB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
+	testenv.Load(t)
+	if os.Getenv("TMDB_API_KEY") == "" {
+		t.Skip("TMDB_API_KEY not set")
 	}
 
 	dbConn, err := db.New(*config.NewDB())

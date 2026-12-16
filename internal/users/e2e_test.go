@@ -9,7 +9,6 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,11 +16,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/platform/db"
 	"klyvi-api/internal/platform/http/middleware"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/users"
 )
 
@@ -38,14 +37,7 @@ import (
 // (a real Supabase JWT requires running the server end-to-end with a real
 // frontend, which is out of scope for the automated suite).
 func TestE2E_ProtectedRouteChain(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 
 	dbCfg := config.NewDB()
 	dbConn, err := db.New(*dbCfg)
@@ -162,14 +154,7 @@ func TestE2E_ProtectedRouteChain(t *testing.T) {
 // actually compose, because the web client is about to drop its regex match
 // on the Postgres error text and branch on this status instead.
 func TestE2E_UsernameConflictStatus(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 
 	dbCfg := config.NewDB()
 	dbConn, err := db.New(*dbCfg)

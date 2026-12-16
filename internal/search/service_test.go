@@ -3,51 +3,22 @@ package search_test
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/tmdb"
 	"klyvi-api/internal/search"
-
-	"github.com/joho/godotenv"
 )
-
-// findRepoRoot walks up from the test's cwd until it finds .env.dev. Same
-// helper as the movies package; duplicated here to keep the test packages
-// independent.
-func findRepoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-}
 
 // A search hit is cached without keywords or credits. The first detail view of
 // that movie must fetch the full record and upgrade the row, or the movie stays
 // invisible to the recommender forever.
 func TestSearch_WarmedMovieGainsDetailOnFirstView(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping TMDB+DB integration test in short mode")
-	}
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	if os.Getenv("TMDB_API_KEY") == "" {
 		t.Skip("TMDB_API_KEY not set")
 	}
@@ -112,14 +83,7 @@ func TestSearch_WarmedMovieGainsDetailOnFirstView(t *testing.T) {
 // with the returned hits, and a repeat search is idempotent (no error, no
 // duplicate rows, because the insert is ON CONFLICT).
 func TestSearch_MovieType_WarmsMoviesCache(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping TMDB+DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	if os.Getenv("TMDB_API_KEY") == "" {
 		t.Skip("TMDB_API_KEY not set")
 	}

@@ -12,6 +12,7 @@ import (
 
 	"klyvi-api/config"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/reco"
 )
 
@@ -25,16 +26,14 @@ const (
 
 func testDB(t *testing.T) *sqlx.DB {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB-dependent test in -short mode")
-	}
+	testenv.Load(t)
 	var cfg config.ConfDB
 	if err := envdecode.StrictDecode(&cfg); err != nil {
 		t.Skipf("DB env incomplete: %v", err)
 	}
 	conn, err := db.New(cfg)
 	if err != nil {
-		t.Fatalf("db.New: %v", err)
+		t.Skipf("DB unreachable: %v", err)
 	}
 	return conn
 }

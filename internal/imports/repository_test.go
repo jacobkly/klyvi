@@ -3,17 +3,16 @@ package imports_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/imports"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/users"
 )
 
@@ -21,14 +20,7 @@ import (
 // removed afterwards.
 func setupRepo(t *testing.T) (*imports.Repository, *sqlx.DB, uuid.UUID) {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	dbConn, err := db.New(*config.NewDB())
 	if err != nil {
 		t.Skipf("DB unreachable: %v", err)

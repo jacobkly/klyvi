@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -11,12 +9,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 	"github.com/joeshaw/envdecode"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/interactions"
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/timing"
 	"klyvi-api/internal/reco"
 	"klyvi-api/internal/tracking"
@@ -248,30 +246,14 @@ func TestCachedFeed_LaterPagesSkipTheDBUntilARating(t *testing.T) {
 
 func openTestDB(t *testing.T) *sqlx.DB {
 	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			break
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-	if err := godotenv.Load(filepath.Join(dir, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	var cfg config.ConfDB
 	if err := envdecode.StrictDecode(&cfg); err != nil {
 		t.Skipf("DB env incomplete: %v", err)
 	}
 	conn, err := db.New(cfg)
 	if err != nil {
-		t.Fatalf("db.New: %v", err)
+		t.Skipf("DB unreachable: %v", err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	return conn

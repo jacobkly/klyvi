@@ -8,22 +8,21 @@ import (
 
 	"klyvi-api/config"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 )
 
 // Novelty looks picks up by media id, so popularity must be keyed by media
 // id too. Keyed by TMDB id, a film and a series sharing an id collide and the
 // lookups land on the wrong titles.
 func TestLoadPopularity_KeysEveryTitleByMediaID(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB-dependent test in -short mode")
-	}
+	testenv.Load(t)
 	var cfg config.ConfDB
 	if err := envdecode.StrictDecode(&cfg); err != nil {
 		t.Skipf("DB env incomplete: %v", err)
 	}
 	dbConn, err := db.New(cfg)
 	if err != nil {
-		t.Fatalf("db.New: %v", err)
+		t.Skipf("DB unreachable: %v", err)
 	}
 	t.Cleanup(func() { _ = dbConn.Close() })
 	ctx := context.Background()

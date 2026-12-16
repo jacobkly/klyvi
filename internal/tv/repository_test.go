@@ -4,37 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/tmdb"
 	"klyvi-api/internal/tv"
 
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 )
-
-func findRepoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-}
 
 // setup wires up a service + repo against the real DB and TMDB, returning
 // the underlying *sqlx.DB so individual tests can run direct cleanup and
@@ -42,10 +23,7 @@ func findRepoRoot(t *testing.T) string {
 func setup(t *testing.T) (*tv.Service, *tv.Repository, *sqlx.DB) {
 	t.Helper()
 
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	if os.Getenv("TMDB_API_KEY") == "" {
 		t.Skip("TMDB_API_KEY not set")
 	}

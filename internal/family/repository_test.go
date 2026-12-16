@@ -2,19 +2,17 @@ package family_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/family"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 )
 
 // Synthetic titles and Wikidata items sit far above any real id, so the tests
@@ -23,26 +21,7 @@ const base = 2_100_002_000
 
 func setupDB(t *testing.T) *sqlx.DB {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			break
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-	if err := godotenv.Load(filepath.Join(dir, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	dbConn, err := db.New(*config.NewDB())
 	if err != nil {
 		t.Skipf("DB unreachable: %v", err)

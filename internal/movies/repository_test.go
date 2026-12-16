@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math/rand"
 	"os"
-	"path/filepath"
 	"reflect"
 	"sync"
 	"testing"
@@ -15,31 +14,11 @@ import (
 	"klyvi-api/config"
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/tmdb"
 
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 )
-
-// findRepoRoot walks up from the test's cwd until it finds .env.dev, so the
-// test can be run from anywhere inside the module without hardcoding paths.
-func findRepoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-}
 
 // First test in the repo. Verifies the slice-2 fix: the media_index UNIQUE
 // constraint must treat NULLs as equal so that concurrent EnsureMediaIndex
@@ -47,14 +26,7 @@ func findRepoRoot(t *testing.T) string {
 // Before the fix, Postgres' default NULL ≠ NULL semantics in UNIQUE let
 // duplicates through.
 func TestEnsureMediaIndex_ConcurrentInsertProducesOneRow(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 
 	cfg := config.NewDB()
 	dbConn, err := db.New(*cfg)
@@ -111,13 +83,7 @@ func TestEnsureMediaIndex_ConcurrentInsertProducesOneRow(t *testing.T) {
 // openTestRepo connects to the dev DB, or skips when it is unavailable.
 func openTestRepo(t *testing.T) (*movies.Repository, *sqlx.DB) {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	dbConn, err := db.New(*config.NewDB())
 	if err != nil {
 		t.Skipf("DB unreachable: %v", err)
@@ -405,14 +371,7 @@ func TestCardDetailsByMediaIDs(t *testing.T) {
 // populated with the right shape (keywords is the inner array, not the
 // outer wrapper).
 func TestService_GetMovieById_PopulatesKeywordsAndCredits(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping TMDB+DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	if os.Getenv("TMDB_API_KEY") == "" {
 		t.Skip("TMDB_API_KEY not set")
 	}

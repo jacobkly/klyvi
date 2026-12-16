@@ -3,7 +3,6 @@ package onboarding_test
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,43 +10,17 @@ import (
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/onboarding"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/timing"
 	"klyvi-api/internal/platform/tmdb"
-
-	"github.com/joho/godotenv"
 )
-
-func findRepoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-}
 
 // Verifies the pool endpoint returns enriched data: it joins onboarding_pool
 // rows with cached movies.Movie data (title, poster_path, release_year)
 // before responding. Films that are not yet in the cache are fetched
 // transparently via the movies service.
 func TestOnboarding_ListEnriched_JoinsCatalog(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB+TMDB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	if os.Getenv("TMDB_API_KEY") == "" {
 		t.Skip("TMDB_API_KEY not set")
 	}
@@ -136,14 +109,7 @@ func TestOnboarding_ListEnriched_JoinsCatalog(t *testing.T) {
 // A pool whose films are all cached with full detail is served from the
 // database in one batched read, not one lookup per film.
 func TestOnboarding_ListEnriched_CachedPoolQueryBudget(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB+TMDB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	if os.Getenv("TMDB_API_KEY") == "" {
 		t.Skip("TMDB_API_KEY not set")
 	}
@@ -202,14 +168,7 @@ func TestOnboarding_ListEnriched_CachedPoolQueryBudget(t *testing.T) {
 // Verifies Upsert is idempotent — the seed binary depends on this so
 // re-runs don't error out and don't create duplicates.
 func TestOnboarding_Upsert_Idempotent(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 
 	dbCfg := config.NewDB()
 	dbConn, err := db.New(*dbCfg)

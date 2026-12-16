@@ -3,7 +3,6 @@ package users_test
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -11,10 +10,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/users"
 )
 
@@ -23,14 +22,7 @@ import (
 func usernameTestRepo(t *testing.T) (*users.Repository, *sqlx.DB, context.Context) {
 	t.Helper()
 
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-
-	root := findRepoRoot(t)
-	if err := godotenv.Load(filepath.Join(root, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 
 	dbCfg := config.NewDB()
 	dbConn, err := db.New(*dbCfg)

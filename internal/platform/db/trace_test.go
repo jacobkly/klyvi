@@ -2,15 +2,13 @@ package db
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/joeshaw/envdecode"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/platform/timing"
 )
 
@@ -43,7 +41,7 @@ func TestNewCountsQueriesPerRequest(t *testing.T) {
 	cfg := loadDBConfig(t)
 	conn, err := New(cfg)
 	if err != nil {
-		t.Fatalf("New: %v", err)
+		t.Skipf("DB unreachable: %v", err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 
@@ -68,23 +66,7 @@ func TestNewCountsQueriesPerRequest(t *testing.T) {
 
 func loadDBConfig(t *testing.T) config.ConfDB {
 	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			break
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-	if err := godotenv.Load(filepath.Join(dir, ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	var c config.ConfDB
 	if err := envdecode.StrictDecode(&c); err != nil {
 		t.Skipf("DB env incomplete: %v", err)

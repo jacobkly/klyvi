@@ -5,50 +5,25 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 
 	"klyvi-api/config"
 	"klyvi-api/internal/notifications"
 	"klyvi-api/internal/platform/db"
 	"klyvi-api/internal/platform/http/middleware"
+	"klyvi-api/internal/platform/testenv"
 	"klyvi-api/internal/users"
 )
-
-func findRepoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, ".env.dev")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip(".env.dev not found; skipping DB-dependent test")
-		}
-		dir = parent
-	}
-}
 
 // openDB connects to the test database, or skips when there is none.
 func openDB(t *testing.T) *sqlx.DB {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("skipping DB integration test in short mode")
-	}
-	if err := godotenv.Load(filepath.Join(findRepoRoot(t), ".env.dev")); err != nil {
-		t.Skipf("could not load .env.dev: %v", err)
-	}
+	testenv.Load(t)
 	conn, err := db.New(*config.NewDB())
 	if err != nil {
 		t.Skipf("DB unreachable: %v", err)

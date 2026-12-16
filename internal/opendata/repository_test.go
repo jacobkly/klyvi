@@ -9,22 +9,21 @@ import (
 
 	"klyvi-api/config"
 	"klyvi-api/internal/platform/db"
+	"klyvi-api/internal/platform/testenv"
 )
 
 // Ids far above any real TMDB id, so the test never touches real rows.
 const testID1, testID2 = 2_000_000_001, 2_000_000_002
 
 func TestRepositorySave(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping DB-dependent test in -short mode")
-	}
+	testenv.Load(t)
 	var cfg config.ConfDB
 	if err := envdecode.StrictDecode(&cfg); err != nil {
 		t.Skipf("DB env incomplete: %v", err)
 	}
 	conn, err := db.New(cfg)
 	if err != nil {
-		t.Fatalf("db.New: %v", err)
+		t.Skipf("DB unreachable: %v", err)
 	}
 	ctx := context.Background()
 	cleanup := func() {
