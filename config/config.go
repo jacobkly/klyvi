@@ -87,10 +87,11 @@ type ConfReco struct {
 	// populated (seed-catalog -refresh-feature-stats).
 	UseIDF bool `env:"RECO_USE_IDF,default=false"`
 
-	// CatalogRefresh is how often the feed's in-memory catalog reads what
-	// changed. The feed draws its candidate pool from memory instead of
-	// shipping about 1,200 rows from the database per request. 0 turns the
-	// in-memory catalog off and the feed reads the database as before.
+	// CatalogRefresh is how often the in-memory catalog reads what changed.
+	// The feed and the similar shelves draw their candidates from memory
+	// instead of shipping up to about 1,200 rows from the database per
+	// request. The whole catalog is read again once a day. 0 turns the
+	// in-memory catalog off and both read the database as before.
 	CatalogRefresh time.Duration `env:"RECO_CATALOG_REFRESH,default=2m"`
 }
 

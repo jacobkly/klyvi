@@ -309,7 +309,8 @@ type RecoCandidateRow struct {
 	ReleaseDate  *sql.NullTime `db:"release_date"`
 	VoteAverage  float64       `db:"vote_average"`
 	VoteCount    int           `db:"vote_count"`
-	Runtime      int           `db:"runtime"` // minutes, 0 when unknown
+	Runtime      int           `db:"runtime"`       // minutes, 0 when unknown
+	CollectionID int           `db:"collection_id"` // 0 when it is in none
 }
 
 // recoCandidateColumns is the select list every RecoCandidateRow query uses,
@@ -317,7 +318,8 @@ type RecoCandidateRow struct {
 const recoCandidateColumns = `
 	m.movie_id, mi.media_id, m.title, m.poster_path, m.backdrop_path,
 	m.genre_ids, m.keyword_ids, m.release_date, m.vote_average, m.vote_count,
-	coalesce(m.runtime, 0) as runtime`
+	coalesce(m.runtime, 0) as runtime,
+	coalesce((m.belongs_to_collection->>'id')::int, 0) as collection_id`
 
 // CandidatesByMediaIDs returns the feed projection for a specific set of
 // media_index media_ids — used to load features for items in a user's

@@ -22,18 +22,23 @@ const (
 	// can commit rows dated before a refresh that could not yet see them.
 	catalogLookback = 10 * time.Minute
 	// catalogFullReload is how often a refresh reads the whole catalog, which
-	// drops titles that left it and picks up any index row added late.
-	catalogFullReload = time.Hour
+	// drops titles that left it and picks up any index row added late. A load
+	// is about 3.6 MB for 16,000 titles and Supabase counts every byte that
+	// leaves it: hourly, it was half the free plan's 5 GB a month.
+	catalogFullReload = 24 * time.Hour
 )
 
 // cacheEntry is one title as the pool draws it: the candidate the scorer
 // reads, and the ids and votes the draw filters on. genres are as stored, so
 // a series' are TV genre ids, the space SeriesCandidatesByTaste is asked in.
+// collectionID is the film's collection, which the similar shelves cap, and 0
+// for a film in none and for every series.
 type cacheEntry struct {
-	cand     reco.Candidate
-	genres   []int
-	keywords []int
-	votes    int
+	cand         reco.Candidate
+	genres       []int
+	keywords     []int
+	votes        int
+	collectionID int
 }
 
 // catalogSnapshot is one immutable view of the catalog. Each type's list is
@@ -49,7 +54,7 @@ type catalogSnapshot struct {
 type catalogLoader func(ctx context.Context, since time.Time) ([]cacheEntry, error)
 
 // cachedCatalog answers the feed's candidate draws from memory. The SQL draws
-// ship about 1,200 rows per feed, which over a homelab-to-Supabase link was
+// ship about 1,200 rows per feed, which over a server-to-Supabase link was
 // most of the feed's time. Until the first load lands, and for anything it
 // does not hold, it reads through to the database adapter. Card details and
 // reason names always do.
@@ -91,10 +96,15 @@ func repoCatalogLoader(movieRepo *movies.Repository, tvRepo *tv.Repository) cata
 		}
 		out := make([]cacheEntry, 0, len(films)+len(series))
 		for i, c := range rowsToCandidates(films) {
-			out = append(out, cacheEntry{c, films[i].GenreIDs, films[i].KeywordIDs, films[i].VoteCount})
+			out = append(out, cacheEntry{
+				cand: c, genres: films[i].GenreIDs, keywords: films[i].KeywordIDs,
+				votes: films[i].VoteCount, collectionID: films[i].CollectionID,
+			})
 		}
 		for i, c := range seriesToCandidates(series) {
-			out = append(out, cacheEntry{c, series[i].GenreIDs, series[i].KeywordIDs, series[i].VoteCount})
+			out = append(out, cacheEntry{
+				cand: c, genres: series[i].GenreIDs, keywords: series[i].KeywordIDs, votes: series[i].VoteCount,
+			})
 		}
 		return out, nil
 	}

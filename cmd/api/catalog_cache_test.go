@@ -207,13 +207,23 @@ func TestCachedCatalog_Refresh(t *testing.T) {
 		t.Errorf("after refresh = %v, want %v", ids(got), want)
 	}
 
-	clock = start.Add(catalogFullReload + time.Minute)
+	// The whole catalog is several megabytes, and the database bills what
+	// leaves it, so hours later a refresh still reads only the changes.
+	clock = start.Add(23 * time.Hour)
+	if err := c.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if want := start.Add(2*time.Minute - catalogLookback); !l.since[2].Equal(want) {
+		t.Errorf("refresh 23 hours in since %v, want %v", l.since[2], want)
+	}
+
+	clock = start.Add(24*time.Hour + time.Minute)
 	l.rows = []cacheEntry{film(3, 70, nil, nil)}
 	if err := c.Refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if !l.since[2].IsZero() {
-		t.Errorf("full reload since %v, want the zero time", l.since[2])
+	if !l.since[3].IsZero() {
+		t.Errorf("full reload since %v, want the zero time", l.since[3])
 	}
 	got, _ = c.SampleMovieCandidates(ctx, 10)
 	if want := []int{3}; !reflect.DeepEqual(ids(got), want) {

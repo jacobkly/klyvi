@@ -68,25 +68,41 @@ func TestRepository_PutGetAndPrune(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if got, err := repo.Get(ctx, "tv", testID); err != nil || got != nil {
+	if got, err := repo.Get(ctx, "tv", testID, "US"); err != nil || got != nil {
 		t.Fatalf("empty Get: %v %v, want nil nil", got, err)
 	}
 	results := json.RawMessage(`{"US":{"flatrate":[{"provider_id":350,"provider_name":"Apple TV+"}]}}`)
 	if err := repo.Put(ctx, "tv", testID, results); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
+	// Only the asked country's offers leave the database. The others come back
+	// as bare codes, which is all the country picker needs.
+	two := json.RawMessage(`{"US":{"link":"us"},"GB":{"link":"gb"}}`)
+	if err := repo.Put(ctx, "tv", testID, two); err != nil {
+		t.Fatalf("Put two countries: %v", err)
+	}
+	for region, want := range map[string]string{
+		"US": `{"GB": {}, "US": {"link": "us"}}`,
+		"GB": `{"GB": {"link": "gb"}, "US": {}}`,
+		"FR": `{"GB": {}, "US": {}}`,
+	} {
+		got, err := repo.Get(ctx, "tv", testID, region)
+		if err != nil || got == nil || string(got.Results) != want {
+			t.Errorf("Get for %s = %+v %v, want %s", region, got, err, want)
+		}
+	}
 	// A second put replaces the first.
 	if err := repo.Put(ctx, "tv", testID, json.RawMessage(`{}`)); err != nil {
 		t.Fatalf("Put again: %v", err)
 	}
-	got, err := repo.Get(ctx, "tv", testID)
+	got, err := repo.Get(ctx, "tv", testID, "US")
 	if err != nil || got == nil {
 		t.Fatalf("Get: %v %v", got, err)
 	}
 	if string(got.Results) != "{}" || time.Since(got.FetchedAt) > time.Minute {
 		t.Errorf("got %s fetched %s", got.Results, got.FetchedAt)
 	}
-	if other, _ := repo.Get(ctx, "movie", testID); other != nil {
+	if other, _ := repo.Get(ctx, "movie", testID, "US"); other != nil {
 		t.Errorf("the movie with the same id shares the series' copy")
 	}
 
@@ -97,7 +113,7 @@ func TestRepository_PutGetAndPrune(t *testing.T) {
 	if err != nil || n < 1 {
 		t.Fatalf("DeleteOlderThan: %d %v", n, err)
 	}
-	if got, _ := repo.Get(ctx, "tv", testID); got != nil {
+	if got, _ := repo.Get(ctx, "tv", testID, "US"); got != nil {
 		t.Errorf("an old copy survived the prune")
 	}
 }

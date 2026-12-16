@@ -301,7 +301,8 @@ func TestCandidateRows_CarryFeatureIDsAndNamesResolve(t *testing.T) {
 	m := testMovie(rich, true)
 	genres := json.RawMessage(fmt.Sprintf(`[{"id":%d,"name":"Test Genre B"},{"id":%d,"name":"Test Genre A"}]`, gB, gA))
 	keywords := json.RawMessage(fmt.Sprintf(`[{"id":%d,"name":"test keyword a"},{"id":%d,"name":"test keyword b"}]`, kA, kB))
-	m.Genres, m.Keywords = &genres, &keywords
+	collection := json.RawMessage(`{"id":2100000005,"name":"Test Collection"}`)
+	m.Genres, m.Keywords, m.BelongsToCollection = &genres, &keywords, &collection
 	if err := repo.InsertMovies(ctx, []*movies.Movie{m, testMovie(skinny, false)}); err != nil {
 		t.Fatalf("InsertMovies: %v", err)
 	}
@@ -330,6 +331,9 @@ func TestCandidateRows_CarryFeatureIDsAndNamesResolve(t *testing.T) {
 	}
 	if got := byMovie[skinny]; got.GenreIDs == nil || len(got.GenreIDs) != 0 || len(got.KeywordIDs) != 0 {
 		t.Errorf("skinny row features = genres %#v keywords %#v, want empty", got.GenreIDs, got.KeywordIDs)
+	}
+	if rich, skinny := byMovie[rich].CollectionID, byMovie[skinny].CollectionID; rich != 2_100_000_005 || skinny != 0 {
+		t.Errorf("collection ids = %d and %d, want 2100000005 and 0 for a film in none", rich, skinny)
 	}
 
 	gNames, err := repo.LookupGenreNames(ctx, []int{gA, gB})

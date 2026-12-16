@@ -54,6 +54,8 @@ type Result struct {
 }
 
 // Copy is a stored TMDB answer: its results object, keyed by country code.
+// One read for a country holds that country's offers and an empty object for
+// each of the others.
 type Copy struct {
 	Results   json.RawMessage `db:"results"`
 	FetchedAt time.Time       `db:"fetched_at"`
@@ -66,7 +68,7 @@ type Requester interface {
 
 // Store keeps one copy per title.
 type Store interface {
-	Get(ctx context.Context, mediaType string, tmdbID int) (*Copy, error)
+	Get(ctx context.Context, mediaType string, tmdbID int, region string) (*Copy, error)
 	Put(ctx context.Context, mediaType string, tmdbID int, results json.RawMessage) error
 }
 
@@ -82,7 +84,7 @@ func NewService(t Requester, s Store) *Service {
 // Get returns a title's offers in one country. A copy under a week old is
 // served as is. An older one refetches, and is still served if TMDB fails.
 func (s *Service) Get(ctx context.Context, mediaType string, tmdbID int, region string) (*Result, error) {
-	cached, err := s.store.Get(ctx, mediaType, tmdbID)
+	cached, err := s.store.Get(ctx, mediaType, tmdbID, region)
 	if err != nil {
 		return nil, fmt.Errorf("read providers: %w", err)
 	}
@@ -181,12 +183,19 @@ func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{db: db}
 }
 
-// Get returns the stored copy, or nil when there is none.
-func (r *Repository) Get(ctx context.Context, mediaType string, tmdbID int) (*Copy, error) {
+// Get returns the stored copy for one country, or nil when there is none. A
+// whole copy is about 40 KB, nearly all of it other countries' offers, so the
+// database leaves those out.
+func (r *Repository) Get(ctx context.Context, mediaType string, tmdbID int, region string) (*Copy, error) {
 	var c Copy
 	err := r.db.GetContext(ctx, &c, `
-		select results, fetched_at from watch_providers
-		 where media_type = $1 and tmdb_id = $2`, mediaType, tmdbID)
+		select coalesce((
+		         select jsonb_object_agg(o.key, case when o.key = $3 then o.value else '{}'::jsonb end)
+		           from jsonb_each(results) o
+		       ), '{}'::jsonb) as results,
+		       fetched_at
+		  from watch_providers
+		 where media_type = $1 and tmdb_id = $2`, mediaType, tmdbID, region)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

@@ -244,10 +244,16 @@ func main() {
 		GenreWeight:   recoCfg.GenreWeight,
 		MinVotes:      recoCfg.QualityFloorVotes,
 	}
-	similarMovies := similar.NewMovieService(similar.NewMovieCatalog(dbConn), movieService.EnsureCached,
+	var movieShelves similar.Catalog = similar.NewMovieCatalog(dbConn)
+	var tvShelves similar.Catalog = similar.NewTVCatalog(dbConn)
+	if memCatalog != nil {
+		movieShelves = newSimilarMovieCatalog(movieShelves, memCatalog)
+		tvShelves = newSimilarTVCatalog(tvShelves, memCatalog)
+	}
+	similarMovies := similar.NewMovieService(movieShelves, movieService.EnsureCached,
 		cachedTMDB, loadFeatureIDF(movieRepo, "movie"), similarCfg).
 		WithPlots(plotVecs, cfg.Reco.SimilarPlotWeight)
-	similarTV := similar.NewTVService(similar.NewTVCatalog(dbConn), tvService.EnsureSeries,
+	similarTV := similar.NewTVService(tvShelves, tvService.EnsureSeries,
 		cachedTMDB, loadFeatureIDF(movieRepo, "tv"), similarCfg).
 		WithPlots(plotVecs, cfg.Reco.SimilarPlotWeight)
 

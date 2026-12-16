@@ -32,7 +32,7 @@ type fakeStore struct {
 	puts int
 }
 
-func (s *fakeStore) Get(_ context.Context, _ string, _ int) (*providers.Copy, error) {
+func (s *fakeStore) Get(_ context.Context, _ string, _ int, _ string) (*providers.Copy, error) {
 	return s.copy, nil
 }
 
