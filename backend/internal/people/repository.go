@@ -84,7 +84,7 @@ func (r *Repository) DeleteOlderThan(ctx context.Context, cutoff time.Time) (int
 // Titles returns the person's titles, most popular first, and how many there
 // are in all. The roles are worked out in the database and only for the rows
 // returned, so no title's whole credits leave it: characters first, then crew
-// jobs, then Creator.
+// jobs with Director leading, then Creator.
 func (r *Repository) Titles(ctx context.Context, id int) ([]Title, int, error) {
 	var rows []struct {
 		MediaType  string          `db:"media_type"`
@@ -132,7 +132,8 @@ func (r *Repository) Titles(ctx context.Context, id int) ([]Title, int, error) {
 					         then s.credits -> 'cast' else '[]' end) with ordinality c (e, pos)
 					 where e ->> 'id' = $1::int::text
 					union all
-					select btrim(e ->> 'job'), 2, pos
+					select btrim(e ->> 'job'), 2,
+					       case when btrim(e ->> 'job') = 'Director' then 0 else pos end
 					  from jsonb_array_elements(case when jsonb_typeof(s.credits -> 'crew') = 'array'
 					         then s.credits -> 'crew' else '[]' end) with ordinality c (e, pos)
 					 where e ->> 'id' = $1::int::text

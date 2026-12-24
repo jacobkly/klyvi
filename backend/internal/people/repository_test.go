@@ -61,7 +61,7 @@ func TestRepository_TitlesAndCredits(t *testing.T) {
 		adult          bool
 	}{
 		{"Both sides", `{"cast":[{"id":990045001,"name":"Test Person","character":"Hero"},{"id":990045001,"name":"Test Person","character":""}],
-			"crew":[{"id":990045001,"name":"Test Person","job":"Director"},{"id":990045001,"name":"Test Person","job":"Writer"},{"id":990045001,"name":"Test Person","job":"Writer"},{"id":990045002,"name":"Other","job":"Producer"}]}`, 5, false},
+			"crew":[{"id":990045001,"name":"Test Person","job":"Writer"},{"id":990045001,"name":"Test Person","job":"Director"},{"id":990045001,"name":"Test Person","job":"Writer"},{"id":990045002,"name":"Other","job":"Producer"}]}`, 5, false},
 		{"Unnamed part", `{"cast":[{"id":990045001,"name":"Test Person","character":"","profile_path":"/p.jpg"}]}`, 1, false},
 		{"Adult", `{"cast":[{"id":990045001,"name":"Test Person","character":"X"}]}`, 99, true},
 		{"Someone else", `{"cast":[{"id":990045002,"name":"Other","character":"Y"}]}`, 98, false},
