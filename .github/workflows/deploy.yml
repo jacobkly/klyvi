@@ -1,0 +1,284 @@
+name: deploy
+
+# Tests every push. On main, a green run also builds the image of each half
+# that changed and pushes it to GHCR. Watchtower on the server pulls a new
+# :latest within a minute, so a red run never reaches klyvi.net.
+#
+# There is no pull_request trigger and no self-hosted runner. On a public repo
+# those are the paths that let fork PRs run code on your infrastructure.
+#
+# Running this by hand (Actions, deploy, Run workflow) treats both halves as
+# changed. Do that on main after changing a NEXT_PUBLIC_* variable, since
+# no file changes then.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+# A newer push supersedes an in-flight run, including an image build. No build
+# is lost that way, because of how the changes job below decides.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Actions are pinned to commit SHAs because these jobs push the images the
+# server deploys within a minute, and a tag can be moved.
+#
+# The conditions below are written out in full. By default a job is skipped
+# when any job before it was skipped, which would skip the web image on every
+# push that leaves the API alone.
+jobs:
+  # Decides which halves need work by comparing this commit with the commit each
+  # published :latest image was built from, not with the previous push. A run
+  # that was cancelled or failed published nothing, so its changes still show up
+  # in the next run. Anything unknown counts as changed: a missing image or
+  # label, or a commit that isn't in this repo. The packages are public, so
+  # reading them needs no sign-in.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.compare.outputs.api }}
+      web: ${{ steps.compare.outputs.web }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Every commit, so the published one is there to compare with.
+          fetch-depth: 0
+
+      - name: Compare with the published images
+        id: compare
+        env:
+          LABEL: '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}'
+        run: |
+          changed() {
+            image=$1 folder=$2
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "$folder: run by hand, so it counts as changed." >&2
+              echo true
+              return
+            fi
+            built=$(docker buildx imagetools inspect "$image:latest" --format "$LABEL") || built=
+            if ! [[ $built =~ ^[0-9a-f]{40}$ ]]; then
+              echo "$folder: can't tell which commit $image:latest came from, so it counts as changed." >&2
+              echo true
+            elif git diff --quiet "$built" "$GITHUB_SHA" -- "$folder" .github/workflows/deploy.yml; then
+              echo "$folder: the same as in $image:latest, built from $built." >&2
+              echo false
+            else
+              echo "$folder: differs from $image:latest, built from $built, or that commit is missing." >&2
+              echo true
+            fi
+          }
+          api=$(changed ghcr.io/jacobkly/klyvi backend)
+          web=$(changed ghcr.io/jacobkly/klyvi-web frontend)
+          echo "api=$api" >>"$GITHUB_OUTPUT"
+          echo "web=$web" >>"$GITHUB_OUTPUT"
+
+  # A known vulnerability that the code can actually reach stops the deploy.
+  api-vulncheck:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.api != 'false' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+  # A failing test stops the deploy. -short skips the tests that need a
+  # database or TMDB, which CI has neither of.
+  api-test:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.api != 'false' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -short ./...
+
+  web-test:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # The build inlines these. Placeholders are enough to compile, and none
+      # of them is a secret (the anon key ships in every browser bundle anyway).
+      NEXT_PUBLIC_API_URL: https://api.example.invalid
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # Both image names are written out. Taking the name from the repository would
+  # push the website as the API's image. Each gets :latest (what the server
+  # tracks) and :sha-xxxxxxx (immutable, for rollback).
+  api-image:
+    needs: [api-vulncheck, api-test]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main'
+      && needs.api-vulncheck.result == 'success' && needs.api-test.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Buildx is required for the type=gha layer cache backend below.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Also writes the revision label the changes job reads.
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        with:
+          images: ghcr.io/jacobkly/klyvi
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # One cache scope per image, or the two builds overwrite each other's.
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+  # Waits for the API image when that changed too, so a new API field and the
+  # page that reads it can go in one push. If the API image fails, the website
+  # stays back with it.
+  web-image:
+    needs: [changes, web-test, api-image]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main'
+      && needs.web-test.result == 'success'
+      && (needs.api-image.result == 'success' || needs.changes.outputs.api == 'false') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    # The real NEXT_PUBLIC_* values, from the repository's Actions variables.
+    # They are baked into the image at build time (see frontend/Dockerfile).
+    env:
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_AUTH_PROVIDERS: ${{ vars.NEXT_PUBLIC_AUTH_PROVIDERS }}
+    steps:
+      # An unset variable would otherwise build an image that points at
+      # localhost or can't sign anyone in, and the server would deploy it.
+      # NEXT_PUBLIC_AUTH_PROVIDERS is optional: unset shows email sign-in only.
+      - name: Check the build variables
+        run: |
+          missing=0
+          for name in NEXT_PUBLIC_API_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository variable $name is not set (Settings, Secrets and variables, Actions, Variables)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Buildx is required for the type=gha layer cache backend below.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Also writes the revision label the changes job reads.
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        with:
+          images: ghcr.io/jacobkly/klyvi-web
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: frontend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ env.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ env.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_AUTH_PROVIDERS=${{ env.NEXT_PUBLIC_AUTH_PROVIDERS }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

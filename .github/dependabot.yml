@@ -3,24 +3,16 @@
 version: 2
 updates:
   - package-ecosystem: gomod
-    directory: /
+    directory: /backend
     schedule:
       interval: monthly
     groups:
       go-modules:
         patterns: ["*"]
 
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
-    groups:
-      actions:
-        patterns: ["*"]
-
-  # The API image's build and runtime bases in the Dockerfile.
+  # The API image's build and runtime bases in backend/Dockerfile.
   - package-ecosystem: docker
-    directory: /
+    directory: /backend
     schedule:
       interval: monthly
     groups:
@@ -30,9 +22,28 @@ updates:
   # cloudflared and Watchtower in the shared edge stack. Merging a bump here
   # still needs the compose file copied to the server by hand.
   - package-ecosystem: docker-compose
-    directory: /deploy/edge
+    directory: /backend/deploy/edge
     schedule:
       interval: monthly
     groups:
       edge-images:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    # Minor and patch bumps share one PR. Each major arrives alone, so one
+    # breaking upgrade can't hold back the safe ones.
+    groups:
+      npm-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
         patterns: ["*"]
