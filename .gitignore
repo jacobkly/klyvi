@@ -1,0 +1,13 @@
+# Local-only files at the top of the repo. backend/ and frontend/ each have
+# their own .gitignore for everything inside them.
+/CLAUDE.md
+/docs/
+/.claude/*
+!/.claude/launch.json
+
+# No env file belongs here, but one must never be committed by accident.
+/.env*
+
+# OS noise
+.DS_Store
+Thumbs.db

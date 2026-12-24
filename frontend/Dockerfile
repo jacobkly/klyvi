@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # The web app as one small Node server (Next's standalone output). The
-# server runs it next to the API, and the Cloudflare tunnel reaches it over
+# server runs it next to the API (backend/deploy), and the Cloudflare tunnel reaches it over
 # the `edge` network as http://klyvi-web:3000. Node 22 matches CI.
 
 # ---------- deps ----------

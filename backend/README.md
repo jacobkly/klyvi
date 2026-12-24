@@ -9,13 +9,7 @@ It rests on two pillars that feed each other:
 
 Every tracking action is also a recommendation signal. Klyvi is free, with no paid tier and no ads.
 
-This repository (`klyvi`) is the backend REST API, built with Go. It is the only place business logic lives. The web client is a separate repo: [klyvi-web](https://github.com/jacobkly/klyvi-web).
-
-## Why Separate Repos?
-
-- The API and the web app build and deploy on their own schedules, as separate images
-- Each side keeps a simpler build, test, and CI setup
-- The web app stays a thin client, so no scoring logic leaks into it
+This folder is the backend REST API, built with Go. It is the only place business logic lives. The web client is in [`frontend/`](../frontend/README.md), and the [top README](../README.md) covers how the two fit together. Paths and commands below are relative to `backend/`.
 
 ## Tech Stack
 
@@ -29,9 +23,9 @@ This repository (`klyvi`) is the backend REST API, built with Go. It is the only
 
 ## Hosting
 
-- The API runs as a Docker container on a home server, reachable only through a Cloudflare tunnel
-- GitHub Actions builds the image on every push to `main` and publishes it to GHCR. Watchtower on the server pulls the new image
-- The web client runs beside it as a second container, from an image the klyvi-web repo builds the same way, behind the same tunnel
+- The API runs as a Docker container on a server, reachable only through a Cloudflare tunnel
+- GitHub Actions builds the image when this folder changes on `main` and publishes it to GHCR. Watchtower on the server pulls the new image
+- The web client runs beside it as a second container, from an image built the same way from `frontend/`, behind the same tunnel
 - A daily GitHub Actions job keeps the free Supabase project from pausing
 
 The deploy files live in `deploy/`: the API and web services, plus a shared edge stack with the tunnel and the auto-updater.
@@ -83,7 +77,7 @@ The feed is cached per user for 10 minutes and cleared whenever you track, rate,
 - ✅ TV catalog: series identity, a TV seeder, and TV candidate retrieval
 - ✅ Catalog refresh that keeps cached TMDB data under its six-month limit
 - ✅ "More like this" for movies and TV
-- ✅ Deployment (home server Docker behind a Cloudflare tunnel, image built by CI)
+- ✅ Deployment (Docker on a server behind a Cloudflare tunnel, image built by CI)
 - ⬜ TV in the personalized feed (season-to-series rollup)
 
 ## Getting Started
@@ -300,4 +294,4 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../LICENSE)

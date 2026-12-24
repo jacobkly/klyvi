@@ -7,7 +7,7 @@ services:
     image: ghcr.io/jacobkly/klyvi:latest
     restart: unless-stopped
     env_file: .env
-    # A hard cap, so a runaway request can't take the home server down with it. Go's
+    # A hard cap, so a runaway request can't take the server down with it. Go's
     # own target sits a little under it, so it collects harder before the kill.
     mem_limit: 512m
     environment:
@@ -28,7 +28,7 @@ services:
       - edge
     # No ports — reachable only through the tunnel, over the edge network.
 
-  # The website, built from the klyvi-web repo. Its settings (API and Supabase
+  # The website, built from frontend/. Its settings (API and Supabase
   # URLs, sign-in providers) are baked into the image at build time, and it
   # reads nothing else at run time, so it needs no env_file.
   klyvi-web:

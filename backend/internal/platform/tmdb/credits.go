@@ -13,7 +13,7 @@ import (
 const CastLimit = 40
 
 // shownCrewJobs are the crew jobs the web detail pages group into roles
-// (CREW_ROLES in klyvi-web/lib/api/map.ts). Every other job is dropped.
+// (CREW_ROLES in frontend/lib/api/map.ts). Every other job is dropped.
 var shownCrewJobs = map[string]bool{
 	"Director":                true,
 	"Screenplay":              true,

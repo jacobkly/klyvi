@@ -4,7 +4,7 @@ Next.js frontend for **Klyvi**, a personalized movie and TV discovery app that l
 
 You track what you watch (films, and TV per season), rate it, and Klyvi turns that into picks that explain themselves with reason chips like "slow burn" or "class differences". Klyvi is free, with no paid tier and no ads.
 
-This repo is the web client only. The Go API lives in [klyvi](https://github.com/jacobkly/klyvi) and owns all recommendation and ranking logic, so the web app stays a thin, fast client.
+This folder is the web client only. The Go API lives in [`backend/`](../backend/README.md) and owns all recommendation and ranking logic, so the web app stays a thin, fast client. Paths and commands below are relative to `frontend/`.
 
 ## Status
 
@@ -53,7 +53,7 @@ Pages paint by section: requests start up front and slower sections stream in be
 
 ## Local development
 
-Requires Node 22+ and a running [Klyvi API](https://github.com/jacobkly/klyvi) (by default at `http://localhost:8080`).
+Requires Node 22+ and a running [Klyvi API](../backend/README.md) (by default at `http://localhost:8080`).
 
 ```bash
 npm install
@@ -74,12 +74,12 @@ npm run build
 
 Pushing to `main` deploys.
 
-1. CI lints, tests and builds every push.
-2. On `main`, a green run also builds the Docker image and pushes it to GHCR as `ghcr.io/jacobkly/klyvi-web`, tagged `:latest` and `:sha-<7 chars>`.
-3. The server runs that image beside the API, from the compose file in the API repo's `deploy/`. Watchtower pulls a new `:latest` within a minute.
+1. CI lints, tests and builds this folder on any push where it differs from the published image.
+2. On `main`, a green run also builds the Docker image and pushes it to GHCR as `ghcr.io/jacobkly/klyvi-web`, tagged `:latest` and `:sha-<7 chars>`. If the API changed too, its image goes first.
+3. The server runs that image beside the API, from the compose file in [`backend/deploy/`](../backend/deploy/docker-compose.yml). Watchtower pulls a new `:latest` within a minute.
 4. A Cloudflare tunnel carries `klyvi.net` to the container. `www.klyvi.net` redirects to `klyvi.net` (a Cloudflare redirect rule).
 
-Next inlines the `NEXT_PUBLIC_*` values at build time, so the image carries them and the container takes no settings. CI reads them from the repository's Actions variables. They are not secrets, since they reach the browser anyway. The API and Supabase ones are required. `NEXT_PUBLIC_AUTH_PROVIDERS` is optional, and left unset the sign-in page offers email only. Changing any of them takes a new build.
+Next inlines the `NEXT_PUBLIC_*` values at build time, so the image carries them and the container takes no settings. CI reads them from the repository's Actions variables. They are not secrets, since they reach the browser anyway. The API and Supabase ones are required. `NEXT_PUBLIC_AUTH_PROVIDERS` is optional, and left unset the sign-in page offers email only. Changing any of them takes a new build, which no push triggers by itself. Run the `deploy` workflow by hand on `main` from the Actions tab.
 
 To roll back, point the web service in the server's compose file at an older `:sha-` tag, then `docker compose pull && docker compose up -d`. Watchtower leaves a pinned tag alone.
 
@@ -97,7 +97,7 @@ Auth redirects are relative (`lib/local-redirect.ts`), because inside the contai
 
 ## Beta UI archive
 
-The previous beta interface lives in [`beta-ui/`](beta-ui/) as a self-contained Next.js app with its own `package.json`, dependencies, and config. It proved the backend end to end and is kept for reference only. The root app is the real build.
+The previous beta interface lives in [`beta-ui/`](beta-ui/) as a self-contained Next.js app with its own `package.json`, dependencies, and config. It proved the backend end to end and is kept for reference only. The app in this folder is the real build.
 
 ## Attribution
 

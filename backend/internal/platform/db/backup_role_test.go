@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The backup role signs in from a script on the home server, so a leaked password
+// The backup role signs in from a script on the server, so a leaked password
 // should cost a reader, never a writer. It also has to read every table, or the
 // nightly dump quietly stops being restorable, so a table added later is checked
 // here too. The privileges are asked about rather than tried, since hosted Supabase
