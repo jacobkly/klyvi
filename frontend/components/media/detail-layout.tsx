@@ -16,7 +16,6 @@ import {
   updateTracking,
 } from "@/lib/api/tracking";
 
-import { SectionHeader } from "@/components/klyvi/section-header";
 import { StatusControl } from "@/components/library/status-control";
 import {
   TrackingDialog,
@@ -24,15 +23,15 @@ import {
 } from "@/components/library/tracking-dialog";
 import { AmbientArt } from "@/components/klyvi/ambient-art";
 import { BackdropHero } from "@/components/media/backdrop-hero";
-import { CastChips } from "@/components/media/cast-chips";
+import { CastRail } from "@/components/media/cast-rail";
+import { CrewList } from "@/components/media/crew-list";
 import { KeywordCard } from "@/components/media/keyword-card";
 import { FactsPreview, MetadataList } from "@/components/media/metadata-list";
 import { RatingDialog } from "@/components/media/rating-dialog";
 import { TrailerButton } from "@/components/media/trailer-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Fact } from "@/lib/media-facts";
-import type { CastMember, CrewGroup, Keyword } from "@/lib/mock-media";
+import type { CastMember, CrewMember, Keyword } from "@/lib/mock-media";
 import {
   STATUS_VERBS,
   type LibraryEntry,
@@ -119,8 +118,8 @@ function DetailLayout({
   strip?: string[];
   keywords: Keyword[];
   cast: CastMember[];
-  /** Crew grouped by role (Director, Writers, ...). Empty hides the section. */
-  crew?: CrewGroup[];
+  /** Crew by person, each with their jobs. Empty hides the section. */
+  crew?: CrewMember[];
   /** Poster shelves at the foot of the page (collection, more like this).
    *  A slot rather than data so the page can stream them in on their own
    *  Suspense boundary; see DetailShelves. */
@@ -156,7 +155,6 @@ function DetailLayout({
   const [rating, setRating] = React.useState<TrackingEdit | null>(null);
   const [scoringSystem] = usePref("scoringSystem");
   const [overviewOpen, setOverviewOpen] = React.useState(false);
-  const [crewOpen, setCrewOpen] = React.useState(false);
   const out = outLabel(releaseDate);
   /** The name where it stands alone: a season with its series. */
   const fullTitle = series ? `${series.title} · ${title}` : title;
@@ -534,49 +532,8 @@ function DetailLayout({
             <div className="min-w-0 flex-1">
               {extra}
 
-              <section className="mb-10">
-                <SectionHeader title="Cast" className="mb-4" />
-                <CastChips cast={cast} />
-              </section>
-
-              {crew && crew.length > 0 ? (
-                <section className="mb-10">
-                  <SectionHeader title="Crew" className="mb-4" />
-                  {!crewOpen ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="hit-44 relative lg:hidden"
-                      onClick={() => setCrewOpen(true)}
-                    >
-                      Show crew
-                    </Button>
-                  ) : null}
-                  <div
-                    className={
-                      crewOpen ? "flex flex-col gap-3" : "hidden flex-col gap-3 lg:flex"
-                    }
-                  >
-                    {crew.map((g) => (
-                      <div
-                        key={g.role}
-                        className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-4"
-                      >
-                        <span className="shrink-0 pt-0.5 text-xs font-medium tracking-[0.12em] uppercase text-muted-foreground sm:w-36">
-                          {g.role}
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {g.names.map((n) => (
-                            <Badge key={n} variant="secondary">
-                              {n}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
+              <CastRail cast={cast} />
+              {crew && crew.length > 0 ? <CrewList crew={crew} /> : null}
 
               {shelves}
             </div>

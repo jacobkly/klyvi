@@ -5,7 +5,7 @@
 
 import type {
   CastMember,
-  CrewGroup,
+  CrewMember,
   EpisodeRef,
   MovieDetail,
   SeasonInfo,
@@ -113,25 +113,46 @@ function keywordList(
   return kw.keywords ?? kw.results ?? [];
 }
 
-function topCast(credits: WireMovie["credits"], limit = 30): CastMember[] {
-  const cast = credits?.cast ?? [];
-  return [...cast]
-    .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
-    .slice(0, limit)
-    .map((c) => ({ id: c.id, name: c.name }));
+/** Everyone the API keeps (40 at most), in billing order. TMDB lists a person twice when they
+ *  play two parts, so those rows become one. */
+function castList(credits: WireMovie["credits"]): CastMember[] {
+  const byId = new Map<number, CastMember & { parts: string[] }>();
+  const billed = [...(credits?.cast ?? [])].sort(
+    (a, b) => (a.order ?? 999) - (b.order ?? 999)
+  );
+  for (const c of billed) {
+    if (!c.name) continue;
+    let person = byId.get(c.id);
+    if (!person) {
+      person = {
+        id: c.id,
+        name: c.name,
+        character: null,
+        profilePath: orNull(c.profile_path),
+        parts: [],
+      };
+      byId.set(c.id, person);
+    }
+    if (c.character && !person.parts.includes(c.character)) {
+      person.parts.push(c.character);
+    }
+  }
+  return [...byId.values()].map(({ parts, ...person }) => ({
+    ...person,
+    character: parts.length > 0 ? parts.join(", ") : null,
+  }));
 }
 
-// The crew roles Klyvi surfaces, in display order. TMDB job strings on the
-// left map to the human role label; several jobs can feed one label (a film
-// with a Screenplay and a Story credit both read as Writers).
-const CREW_ROLES: { role: string; jobs: string[] }[] = [
-  { role: "Director", jobs: ["Director"] },
-  { role: "Writers", jobs: ["Screenplay", "Writer", "Story", "Author", "Novel"] },
-  { role: "Producers", jobs: ["Producer"] },
-  { role: "Cinematography", jobs: ["Director of Photography"] },
-  { role: "Editing", jobs: ["Editor"] },
-  { role: "Music", jobs: ["Original Music Composer", "Music"] },
-  { role: "Production Design", jobs: ["Production Design"] },
+/** The crew jobs Klyvi surfaces, in display order. TMDB's own job names, as
+ *  the person page shows them. */
+const CREW_ROLES: string[][] = [
+  ["Director"],
+  ["Screenplay", "Writer", "Story", "Author", "Novel"],
+  ["Producer"],
+  ["Director of Photography"],
+  ["Editor"],
+  ["Original Music Composer", "Music"],
+  ["Production Design"],
 ];
 
 /** Each name once, in credit order, for the given jobs. */
@@ -169,19 +190,44 @@ function money(n: number | undefined): number | null {
   return n != null && n > 0 ? n : null;
 }
 
-function groupCrew(credits: WireMovie["credits"], perRole = 6): CrewGroup[] {
-  const crew = credits?.crew ?? [];
-  const out: CrewGroup[] = [];
-  for (const { role, jobs } of CREW_ROLES) {
-    const names: string[] = [];
-    for (const c of crew) {
-      if (!c.job || !c.name || !jobs.includes(c.job)) continue;
-      if (!names.includes(c.name)) names.push(c.name);
-      if (names.length >= perRole) break;
+/**
+ * The crew by person, each with their jobs, so a writer who also directs is
+ * listed once. A show's creators come first. At most `perRole` people join
+ * for any one role, or a long series lists dozens of producers.
+ */
+function crewList(
+  credits: WireMovie["credits"],
+  creators: WireTvSeries["created_by"] = null,
+  perRole = 6
+): CrewMember[] {
+  const people = new Map<number, CrewMember>();
+  const add = (
+    c: { id: number; name: string; profile_path?: string | null },
+    job: string
+  ) => {
+    const known = people.get(c.id);
+    if (!known) {
+      people.set(c.id, {
+        id: c.id,
+        name: c.name,
+        jobs: [job],
+        profilePath: orNull(c.profile_path),
+      });
+    } else if (!known.jobs.includes(job)) {
+      known.jobs.push(job);
     }
-    if (names.length > 0) out.push({ role, names });
+  };
+  for (const c of creators ?? []) if (c.name) add(c, "Creator");
+  for (const jobs of CREW_ROLES) {
+    const inRole = new Set<number>();
+    for (const c of credits?.crew ?? []) {
+      if (!c.job || !c.name || !jobs.includes(c.job)) continue;
+      if (!inRole.has(c.id) && inRole.size >= perRole) continue;
+      inRole.add(c.id);
+      add(c, c.job);
+    }
   }
-  return out;
+  return [...people.values()];
 }
 
 // ---------- tracking ----------
@@ -289,9 +335,9 @@ export function mapMovie(w: WireMovie): MovieDetail {
     voteAverage: w.vote_average > 0 ? w.vote_average : null,
     genres: (w.genres ?? []).map((g) => g.name),
     keywords: keywordList(w.keywords),
-    cast: topCast(w.credits),
+    cast: castList(w.credits),
     director,
-    crew: groupCrew(w.credits),
+    crew: crewList(w.credits),
     originalTitle: orNull(w.original_title),
     directors: crewNames(w.credits, ["Director"]),
     writers: crewNames(w.credits, ["Screenplay", "Writer"]),
@@ -333,7 +379,7 @@ export function mapTvSeries(w: WireTvSeries): TvDetail {
     voteAverage: w.vote_average > 0 ? w.vote_average : null,
     genres: (w.genres ?? []).map((g) => g.name),
     keywords: keywordList(w.keywords),
-    cast: topCast(w.credits),
+    cast: castList(w.credits),
     seasons,
     // Not stored by the catalog; the metadata list skips nulls.
     episodeRuntime: null,
@@ -342,7 +388,7 @@ export function mapTvSeries(w: WireTvSeries): TvDetail {
     creator: w.created_by?.length
       ? w.created_by.map((c) => c.name).join(", ")
       : null,
-    crew: groupCrew(w.credits),
+    crew: crewList(w.credits, w.created_by),
     originalTitle: orNull(w.original_name),
     studios: names(w.production_companies),
     countries: names(w.production_countries),

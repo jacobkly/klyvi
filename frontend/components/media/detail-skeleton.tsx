@@ -28,9 +28,13 @@ export function DetailSkeleton() {
           </div>
           <div className="min-w-0 flex-1">
             <Skeleton className="h-5 w-24 rounded-lg" />
-            <div className="mt-4 flex flex-wrap gap-2">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-8 w-28 rounded-full" />
+            {/* The cast: round, as the photos are. */}
+            <div className="mt-4 flex gap-3 overflow-hidden">
+              {Array.from({ length: 9 }).map((_, i) => (
+                <div key={i} className="w-24 shrink-0">
+                  <Skeleton className="aspect-square w-full rounded-full" />
+                  <Skeleton className="mx-auto mt-2 h-3 w-3/4 rounded-lg" />
+                </div>
               ))}
             </div>
           </div>

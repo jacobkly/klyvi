@@ -42,7 +42,7 @@ const SERIES: TvDetail = {
   genres: ["Drama", "Crime"],
   keywords: [],
   cast: [],
-  crew: [{ role: "Executive Producers", names: ["Vince Gilligan"] }],
+  crew: [{ id: 66633, name: "Vince Gilligan", jobs: ["Creator"], profilePath: null }],
   seasons: [],
   episodeRuntime: null,
   firstAirDate: "2008-01-20",

@@ -286,9 +286,75 @@ describe("mapMovie", () => {
       voteAverage: 8.5,
     });
     expect(m.keywords).toHaveLength(2);
-    expect(m.cast[0]).toEqual({ id: 20, name: "Song Kang-ho" });
+    expect(m.cast[0]).toEqual({
+      id: 20,
+      name: "Song Kang-ho",
+      character: null,
+      profilePath: null,
+    });
     expect(m.language).toBe("Korean");
     expect(m.releaseDate).toBe("2019-05-30T00:00:00Z");
+  });
+
+  it("lists the whole cast in billing order, with parts and photos", () => {
+    const extras = Array.from({ length: 40 }, (_, i) => ({
+      id: 100 + i,
+      name: `Extra ${i}`,
+      order: 10 + i,
+    }));
+    const { cast } = mapMovie({
+      ...WIRE,
+      credits: {
+        cast: [
+          ...extras,
+          { id: 21, name: "Lee Sun-kyun", character: "", order: 1 },
+          { id: 20, name: "Song Kang-ho", character: "Ki-taek", profile_path: "/s.jpg", order: 0 },
+          { id: 20, name: "Song Kang-ho", character: "The Driver", order: 5 },
+        ],
+      },
+    });
+    expect(cast).toHaveLength(42);
+    expect(cast[0]).toEqual({
+      id: 20,
+      name: "Song Kang-ho",
+      character: "Ki-taek, The Driver",
+      profilePath: "/s.jpg",
+    });
+    expect(cast[1]).toMatchObject({ name: "Lee Sun-kyun", character: null });
+  });
+
+  it("lists each crew member once with all their jobs", () => {
+    const { crew } = mapMovie({
+      ...WIRE,
+      credits: {
+        crew: [
+          { id: 1, name: "Emma Thomas", job: "Producer" },
+          { id: 2, name: "Christopher Nolan", job: "Producer" },
+          { id: 2, name: "Christopher Nolan", job: "Screenplay" },
+          { id: 2, name: "Christopher Nolan", job: "Director", profile_path: "/n.jpg" },
+          { id: 3, name: "A Grip", job: "Grip" },
+        ],
+      },
+    });
+    expect(crew).toEqual([
+      {
+        id: 2,
+        name: "Christopher Nolan",
+        jobs: ["Director", "Screenplay", "Producer"],
+        profilePath: "/n.jpg",
+      },
+      { id: 1, name: "Emma Thomas", jobs: ["Producer"], profilePath: null },
+    ]);
+  });
+
+  it("stops at six people for a role, and still gives those six every job", () => {
+    const crew = Array.from({ length: 9 }, (_, i) => ({
+      id: i,
+      name: `P${i}`,
+      job: "Producer",
+    }));
+    const m = mapMovie({ ...WIRE, credits: { crew } });
+    expect(m.crew.map((c) => c.id)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it("maps the age rating and the trailer", () => {

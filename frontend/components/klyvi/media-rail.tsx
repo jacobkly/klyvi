@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SectionHeader } from "./section-header";
+import { SectionHeader, type SectionAction } from "./section-header";
 
 /**
  * Paged carousel rail. On a phone the row shows 3.3 cards (the grids are 3
@@ -21,10 +21,13 @@ import { SectionHeader } from "./section-header";
 function MediaRail({
   title,
   action,
+  items = "posters",
   children,
 }: {
   title: string;
-  action?: { label: string; href: string };
+  action?: SectionAction;
+  /** People are small and round, so more of them fit than posters. */
+  items?: keyof typeof PER_ROW;
   children: React.ReactNode;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -72,7 +75,10 @@ function MediaRail({
           data-can-left={canLeft}
           data-can-right={canRight}
           style={{ maskImage: fade, WebkitMaskImage: fade }}
-          className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [--rail-n:3.3] sm:[--rail-n:4] md:[--rail-n:5] lg:[--rail-n:6] xl:[--rail-n:7]"
+          className={cn(
+            "no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2",
+            PER_ROW[items]
+          )}
         >
           {React.Children.map(children, (child) =>
             child == null ? null : (
@@ -119,6 +125,14 @@ function RailArrow({
     </Button>
   );
 }
+
+/** How many cards the row shows at each width. */
+const PER_ROW = {
+  posters:
+    "[--rail-n:3.3] sm:[--rail-n:4] md:[--rail-n:5] lg:[--rail-n:6] xl:[--rail-n:7]",
+  people:
+    "[--rail-n:3.5] sm:[--rail-n:5] md:[--rail-n:6] lg:[--rail-n:7] xl:[--rail-n:9]",
+};
 
 /** How far a cut edge fades. */
 const FADE_PX = 24;

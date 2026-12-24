@@ -7,10 +7,21 @@ import type { MediaSummary } from "./types";
  * missing-data copy paths render.
  */
 
-export type CastMember = { id: number; name: string };
+export type CastMember = {
+  id: number;
+  name: string;
+  /** Null when TMDB names no part. */
+  character: string | null;
+  profilePath: string | null;
+};
+/** One person behind the camera, with every job they had on the title. */
+export type CrewMember = {
+  id: number;
+  name: string;
+  jobs: string[];
+  profilePath: string | null;
+};
 export type Keyword = { id: number; name: string };
-/** Crew grouped by the role we surface (Director, Writers, ...). */
-export type CrewGroup = { role: string; names: string[] };
 
 export type MovieDetail = {
   tmdbId: number;
@@ -30,7 +41,7 @@ export type MovieDetail = {
   keywords: Keyword[];
   cast: CastMember[];
   director: string | null;
-  crew: CrewGroup[];
+  crew: CrewMember[];
   /** TMDB's original_title. The facts show it only when it differs. */
   originalTitle: string | null;
   directors: string[];
@@ -113,14 +124,14 @@ export const MOCK_MOVIE: MovieDetail = {
     { id: 33421, name: "social satire" },
   ],
   cast: [
-    { id: 1, name: "Song Kang-ho" },
-    { id: 2, name: "Lee Sun-kyun" },
-    { id: 3, name: "Cho Yeo-jeong" },
-    { id: 4, name: "Choi Woo-shik" },
-    { id: 5, name: "Park So-dam" },
-    { id: 6, name: "Jang Hye-jin" },
-    { id: 7, name: "Lee Jung-eun" },
-    { id: 8, name: "Park Myung-hoon" },
+    { id: 1, name: "Song Kang-ho", character: null, profilePath: null },
+    { id: 2, name: "Lee Sun-kyun", character: null, profilePath: null },
+    { id: 3, name: "Cho Yeo-jeong", character: null, profilePath: null },
+    { id: 4, name: "Choi Woo-shik", character: null, profilePath: null },
+    { id: 5, name: "Park So-dam", character: null, profilePath: null },
+    { id: 6, name: "Jang Hye-jin", character: null, profilePath: null },
+    { id: 7, name: "Lee Jung-eun", character: null, profilePath: null },
+    { id: 8, name: "Park Myung-hoon", character: null, profilePath: null },
   ],
   director: "Bong Joon Ho",
   originalTitle: "기생충",
@@ -137,10 +148,10 @@ export const MOCK_MOVIE: MovieDetail = {
   certification: "R",
   trailerKey: null,
   crew: [
-    { role: "Director", names: ["Bong Joon Ho"] },
-    { role: "Writers", names: ["Bong Joon Ho", "Han Jin-won"] },
-    { role: "Cinematography", names: ["Hong Kyung-pyo"] },
-    { role: "Music", names: ["Jung Jae-il"] },
+    { id: 11, name: "Bong Joon Ho", jobs: ["Director", "Screenplay"], profilePath: null },
+    { id: 12, name: "Han Jin-won", jobs: ["Screenplay"], profilePath: null },
+    { id: 13, name: "Hong Kyung-pyo", jobs: ["Director of Photography"], profilePath: null },
+    { id: 14, name: "Jung Jae-il", jobs: ["Original Music Composer"], profilePath: null },
   ],
 };
 
@@ -166,12 +177,12 @@ export const MOCK_TV: TvDetail = {
     { id: 4, name: "double life" },
   ],
   cast: [
-    { id: 1, name: "Adam Scott" },
-    { id: 2, name: "Britt Lower" },
-    { id: 3, name: "Zach Cherry" },
-    { id: 4, name: "John Turturro" },
-    { id: 5, name: "Patricia Arquette" },
-    { id: 6, name: "Tramell Tillman" },
+    { id: 1, name: "Adam Scott", character: null, profilePath: null },
+    { id: 2, name: "Britt Lower", character: null, profilePath: null },
+    { id: 3, name: "Zach Cherry", character: null, profilePath: null },
+    { id: 4, name: "John Turturro", character: null, profilePath: null },
+    { id: 5, name: "Patricia Arquette", character: null, profilePath: null },
+    { id: 6, name: "Tramell Tillman", character: null, profilePath: null },
   ],
   creator: "Dan Erickson",
   originalTitle: "Severance",
@@ -188,9 +199,9 @@ export const MOCK_TV: TvDetail = {
   nextEpisode: null,
   lastEpisode: null,
   crew: [
-    { role: "Creator", names: ["Dan Erickson"] },
-    { role: "Directors", names: ["Ben Stiller", "Aoife McArdle"] },
-    { role: "Music", names: ["Theodore Shapiro"] },
+    { id: 11, name: "Dan Erickson", jobs: ["Creator"], profilePath: null },
+    { id: 12, name: "Ben Stiller", jobs: ["Director"], profilePath: null },
+    { id: 13, name: "Theodore Shapiro", jobs: ["Original Music Composer"], profilePath: null },
   ],
   episodeRuntime: 50,
   firstAirDate: "2022-02-17",

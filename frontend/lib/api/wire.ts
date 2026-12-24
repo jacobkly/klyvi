@@ -17,8 +17,19 @@ export type WireGenre = { id: number; name: string };
 export type WireKeyword = { id: number; name: string };
 
 export type WireCredits = {
-  cast?: { id: number; name: string; character?: string; order?: number }[];
-  crew?: { id: number; name: string; job?: string }[];
+  cast?: {
+    id: number;
+    name: string;
+    character?: string | null;
+    profile_path?: string | null;
+    order?: number;
+  }[];
+  crew?: {
+    id: number;
+    name: string;
+    job?: string;
+    profile_path?: string | null;
+  }[];
 };
 
 /**
@@ -85,7 +96,9 @@ export type WireMovie = {
 export type WireTvSeries = {
   tv_id: number;
   backdrop_path: string | null;
-  created_by: { id: number; name: string }[] | null;
+  created_by:
+    | { id: number; name: string; profile_path?: string | null }[]
+    | null;
   original_name?: string | null;
   networks?: { id: number; name: string }[] | null;
   production_companies?: { id: number; name: string }[] | null;
