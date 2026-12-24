@@ -1,0 +1,656 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+/* A phone with its browser bars showing: under 736px of height. */
+@custom-variant short-phone (@media (width < 48rem) and (height < 46rem));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-tint-rose: var(--tint-rose);
+  --color-tint-sky: var(--tint-sky);
+  --color-tint-amber: var(--tint-amber);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  /* The Luma style reaches for the top of this ladder on every surface, which
+     shipped 17.6px cards and 20.8px dialogs. Klyvi's rule is: things you press
+     are pill, things that hold content are 8px, art is 5px. Flattening the top
+     three rungs to --radius makes every SURFACE 8px in one edit and survives
+     re-running `shadcn add`. The pill side is set per component (button, badge,
+     toggle, tabs) with rounded-full. See docs/planning/04-components.md. */
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
+
+  /* Klyvi additions (see docs/planning/03-tokens.md) */
+  /* Wider than 1080p monitors: the page is a column in the middle, and the
+     rail docks beside it instead of the window edge. */
+  --breakpoint-ultrawide: 120.0625rem;
+  --radius-art: var(--art-radius);
+  --color-violet-text: var(--violet-text);
+  --color-theme-violet: var(--theme-violet);
+  --color-theme-blue: var(--theme-blue);
+  --color-theme-green: var(--theme-green);
+  --color-theme-orange: var(--theme-orange);
+  --color-theme-pink: var(--theme-pink);
+  --color-theme-red: var(--theme-red);
+  --color-status-watching: var(--status-watching);
+  --color-status-completed: var(--status-completed);
+  --color-status-planning: var(--status-planning);
+  --color-status-paused: var(--status-paused);
+  --color-status-dropped: var(--status-dropped);
+}
+
+/* .light scopes the light tokens under a dark page too (the settings
+   preview chip). On html it matches :root and changes nothing.
+   Light is iOS style grouped gray: the page is #F2F2F7 on the zinc hue and
+   cards and popovers stay white, so a surface lifts off the page by
+   lightness the way it does in the dark. Text is zinc 900 rather than near
+   black, which is softer on the gray and still 15.9:1. Hairlines are the
+   foreground at low alpha, so they read the same on the page and on a card. */
+:root,
+.light {
+  --background: oklch(0.963 0.006 286);
+  --foreground: oklch(0.21 0.006 285.885);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.006 285.885);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.006 285.885);
+  --primary: oklch(0.491 0.27 292.581);
+  --primary-foreground: oklch(0.969 0.016 293.756);
+  /* Fills one step darker than the page, so a chip or a hover still shows
+     on the gray. */
+  --secondary: oklch(0.923 0.006 286);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.923 0.006 286);
+  /* 4.69:1 on --muted (the "+N" chips), 5.29:1 on the page and 5.89:1 on a
+     card. The old 0.53 fell to 4.22:1 on the darker fill. */
+  --muted-foreground: oklch(0.505 0.016 285.938);
+  --accent: oklch(0.923 0.006 286);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  /* 4.88:1 on the page. The old 0.577 measured 4.28:1 on the gray. */
+  --destructive: oklch(0.55 0.22 27.325);
+  --border: oklch(0.21 0.006 285.885 / 10%);
+  --input: oklch(0.21 0.006 285.885 / 12%);
+  /* Ring is violet, not the preset's neutral grey. The preset's light ring
+     also measured 2.62:1 on white, under the 3:1 floor for UI glyphs. */
+  --ring: oklch(0.491 0.27 292.581);
+  --chart-1: oklch(0.827 0.119 306.383);
+  --chart-2: oklch(0.627 0.265 303.9);
+  --chart-3: oklch(0.558 0.288 302.321);
+  --chart-4: oklch(0.496 0.265 301.924);
+  --chart-5: oklch(0.438 0.218 303.724);
+  --radius: 0.5rem;
+
+  /* --- Klyvi --- */
+  /* Poster and backdrop art. Deliberately tighter than --radius: large
+     rounding eats into artwork and makes posters look like app icons. */
+  --art-radius: 5px;
+  /* Violet TEXT / glyphs. A violet fill carrying light text and violet text on
+     a surface pull in opposite directions, so they are separate tokens. */
+  --violet-text: oklch(0.491 0.27 292.581);
+  --status-watching: oklch(0.491 0.27 292.581);
+  --status-completed: oklch(0.52 0.13 162);
+  --status-planning: oklch(0.505 0.016 285.938);
+  --status-paused: oklch(0.52 0.12 75);
+  --status-dropped: oklch(0.55 0.2 25);
+  /* Accent theme previews (settings > appearance). Preview swatches only
+     until user-selectable theming ships; the app accent stays violet. */
+  --theme-violet: oklch(0.541 0.281 293.009);
+  --theme-blue: oklch(0.585 0.2 260);
+  --theme-green: oklch(0.6 0.15 162);
+  --theme-orange: oklch(0.646 0.16 60);
+  --theme-pink: oklch(0.656 0.211 354);
+  --theme-red: oklch(0.577 0.215 27);
+  /* Where the docked rail sits on ultrawide: half the 1400px page column, plus
+     the 56px rail and a 16px gap, less half of the shell's 80px inset. */
+  --rail-dock: calc(50% - 732px);
+  /* The landing page's column: 1152px up to 1080p, then wider with the window
+     so a 2K or 4K monitor isn't mostly margin. */
+  --page-landing: clamp(72rem, 54vw, 90rem);
+  /* Motion */
+  --dur-press: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --dur-max: 400ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Toasts sit this far from the bottom: clear of the tab bar on phones. */
+  --toast-bottom: 24px;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-primary: oklch(0.541 0.281 293.009);
+  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-accent: oklch(0.923 0.006 286);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: oklch(0.21 0.006 285.885 / 10%);
+  --sidebar-ring: oklch(0.705 0.015 286.067);
+
+  /* Light glass, frosted white. Nothing behind is darkened (brightness(1)
+     is a no-op) and the fill is the card's white, not the page's gray, so
+     glass lifts off the page like a card. 91% is what holds the floors
+     over pure black art: muted text at 4.81:1 and the violet tab label on
+     its tint at 4.56:1 (app/glass.test.ts). The top edge is white, a lit
+     rim wherever art passes under. */
+  --glass-bg: color-mix(in oklab, var(--card) 91%, transparent);
+  --glass-bg-solid: color-mix(in oklab, var(--card) 97%, transparent);
+  --glass-border: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --glass-edge: color-mix(in oklab, var(--card) 80%, transparent);
+  --glass-tone: 1;
+}
+
+/* Glass, the floating layer's material (feat/glass trial). Bars, menus,
+   dialogs, sheets and toasts float over the content and frost what passes
+   under them. One place defines it: components use `.glass` and never set
+   their own blur. Each theme sets its own recipe (light above, dark in
+   .dark), and this block holds what they share.
+   The top edge catches light, which is what makes it read as a pane. No
+   shadow: elevation is lightness, and box-shadow would clobber ring
+   borders. */
+:root {
+  --tint-rose: oklch(0.55 0.2 10);
+  --tint-sky: oklch(0.55 0.15 235);
+  --tint-amber: oklch(0.6 0.15 65);
+  --glass-blur: 24px;
+  /* The fill for surfaces that take a colour variable rather than the class
+     (the toaster): solid unless blur is supported and wanted. */
+  --glass-fill: var(--glass-bg-solid);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root {
+    --glass-fill: var(--glass-bg);
+  }
+}
+
+/* Blur costs grow with the radius, and phones have the least to spare. */
+@media (max-width: 767px) {
+  :root {
+    --glass-blur: 16px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: var(--glass-bg-solid);
+  }
+}
+
+@utility glass {
+  border-color: var(--glass-border);
+  border-top-color: var(--glass-edge);
+  background-color: var(--glass-bg-solid);
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%) brightness(var(--glass-tone));
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%) brightness(var(--glass-tone));
+  }
+
+  /* People who ask for less transparency get the solid surface. */
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Anything that opens over the page has the screen to itself, so the tab bar
+   steps aside until it closes. */
+body:has(
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="drawer-content"],
+    [data-slot="sheet-content"]
+  )[data-open]
+)
+  [data-slot="tab-bar"] {
+  display: none;
+}
+
+/* Below md the floating tab bar is showing (components/shell/bottom-tab-bar).
+   It is 64px tall and floats 12px up, so content and toasts clear 96px. */
+@media (width < 48rem) {
+  :root {
+    --tab-bar-space: calc(6rem + env(safe-area-inset-bottom));
+    --toast-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    --top-bar-height: calc(3.5rem + env(safe-area-inset-top));
+    --top-bar: var(--top-bar-height);
+  }
+  /* The phone's top bar is off screen (components/shell/mobile-top-bar), so
+     anything that sticks under it goes up to the edge. */
+  :root[data-top-bar="hidden"] {
+    --top-bar: env(safe-area-inset-top);
+  }
+}
+
+.dark {
+  /* Icon tints for the account rows on the profile. Light enough for 3:1
+     on the dark card, used at 15% for the tile behind them. */
+  --tint-rose: oklch(0.72 0.17 10);
+  --tint-sky: oklch(0.75 0.13 235);
+  --tint-amber: oklch(0.8 0.15 75);
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.432 0.232 292.759);
+  --primary-foreground: oklch(0.969 0.016 293.756);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  /* Violet ring. Preset shipped a neutral grey here. */
+  --ring: oklch(0.62 0.22 293);
+  /* Chart ramp is lightened for dark mode. The preset's chart-4 (2.82:1) and
+     chart-5 (2.25:1) fell under the 3:1 floor against the near-black canvas. */
+  --chart-1: oklch(0.86 0.09 300);
+  --chart-2: oklch(0.78 0.14 299);
+  --chart-3: oklch(0.7 0.19 298);
+  --chart-4: oklch(0.62 0.24 297);
+  --chart-5: oklch(0.56 0.26 296);
+
+  /* --- Klyvi --- */
+  --violet-text: oklch(0.7 0.18 293);
+  --status-watching: oklch(0.7 0.18 293);
+  --status-completed: oklch(0.76 0.15 162);
+  --status-planning: oklch(0.705 0.015 286.067);
+  --status-paused: oklch(0.8 0.14 85);
+  --status-dropped: oklch(0.7 0.14 22);
+
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.606 0.25 292.717);
+  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.552 0.016 285.938);
+
+  /* Dark glass. The backdrop is blurred, saturated and darkened to half
+     brightness, then 65% of the page's near-black goes over it. A third of
+     the art's colour shows through, yet muted text over pure white art
+     still measures 4.85:1 (app/glass.test.ts holds the floor). */
+  --glass-bg: color-mix(in oklab, var(--background) 65%, transparent);
+  --glass-bg-solid: color-mix(in oklab, var(--background) 97%, transparent);
+  --glass-border: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --glass-edge: color-mix(in oklab, var(--foreground) 24%, transparent);
+  --glass-tone: 0.5;
+}
+
+/* Accent themes (settings > appearance). Violet is the default and needs no
+   rule. Each accent repoints the three tokens the app speaks in: --primary
+   (a fill carrying light text), --ring and --violet-text (the accent as text
+   and glyphs on a surface, named for the default). Lightness is fixed per
+   role so every hue clears the same floors, measured with the OKLCH to sRGB
+   contrast formula:
+   - light primary and text at L 0.49: 5.4:1 or better on white and with
+     primary-foreground
+   - dark primary at L 0.45: 6.4:1 or better with primary-foreground
+   - dark text at L 0.72: 5.4:1 or better on background, card and secondary
+   - dark ring at L 0.64: 4.7:1 or better on background and card
+   Chroma is clipped to the sRGB gamut at each lightness. Status colors and
+   the chart ramp stay as they are: they carry meaning, not the accent. */
+[data-accent="blue"] {
+  --primary: oklch(0.49 0.2 260);
+  --ring: oklch(0.49 0.2 260);
+  --violet-text: oklch(0.49 0.2 260);
+  --sidebar-primary: oklch(0.49 0.2 260);
+}
+.dark[data-accent="blue"] {
+  --primary: oklch(0.45 0.18 260);
+  --ring: oklch(0.64 0.19 260);
+  --violet-text: oklch(0.72 0.145 260);
+  --sidebar-primary: oklch(0.45 0.18 260);
+}
+[data-accent="green"] {
+  --primary: oklch(0.49 0.105 162);
+  --ring: oklch(0.49 0.105 162);
+  --violet-text: oklch(0.49 0.105 162);
+  --sidebar-primary: oklch(0.49 0.105 162);
+}
+.dark[data-accent="green"] {
+  --primary: oklch(0.45 0.095 162);
+  --ring: oklch(0.64 0.14 162);
+  --violet-text: oklch(0.72 0.15 162);
+  --sidebar-primary: oklch(0.45 0.095 162);
+}
+[data-accent="orange"] {
+  --primary: oklch(0.49 0.115 60);
+  --ring: oklch(0.49 0.115 60);
+  --violet-text: oklch(0.49 0.115 60);
+  --sidebar-primary: oklch(0.49 0.115 60);
+}
+.dark[data-accent="orange"] {
+  --primary: oklch(0.45 0.105 60);
+  --ring: oklch(0.64 0.15 60);
+  --violet-text: oklch(0.72 0.16 60);
+  --sidebar-primary: oklch(0.45 0.105 60);
+}
+[data-accent="pink"] {
+  --primary: oklch(0.49 0.2 354);
+  --ring: oklch(0.49 0.2 354);
+  --violet-text: oklch(0.49 0.2 354);
+  --sidebar-primary: oklch(0.49 0.2 354);
+}
+.dark[data-accent="pink"] {
+  --primary: oklch(0.45 0.185 354);
+  --ring: oklch(0.64 0.21 354);
+  --violet-text: oklch(0.72 0.2 354);
+  --sidebar-primary: oklch(0.45 0.185 354);
+}
+[data-accent="red"] {
+  --primary: oklch(0.49 0.195 27);
+  --ring: oklch(0.49 0.195 27);
+  --violet-text: oklch(0.49 0.195 27);
+  --sidebar-primary: oklch(0.49 0.195 27);
+}
+.dark[data-accent="red"] {
+  --primary: oklch(0.45 0.18 27);
+  --ring: oklch(0.64 0.215 27);
+  --violet-text: oklch(0.72 0.17 27);
+  --sidebar-primary: oklch(0.45 0.18 27);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Phones flash a grey box on every tap. Presses here scale instead. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* The hand for whatever can be pressed, which Tailwind leaves as an arrow
+     on buttons. Plain text keeps the browser's text cursor. */
+  :is(
+      a[href],
+      button,
+      summary,
+      select,
+      input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+      label:has(:is([type="checkbox"], [type="radio"], [type="file"], [role="checkbox"], [role="radio"], [role="switch"])),
+      [role="button"],
+      [role="checkbox"],
+      [role="radio"],
+      [role="switch"],
+      [role="tab"],
+      [role="option"],
+      [role^="menuitem"],
+      [data-slot="slider"]
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+  /* Numbers that sit in a column must not jitter when 9/12 becomes 10/12. */
+  .font-mono,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  /* Hides the scrollbar on carousel tracks (MediaRail): the arrows and
+     snap points ARE the scroll affordance there, and a bar under a paged
+     row reads as a broken layout rather than a control. Scrolling itself
+     is untouched. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Grows the tap target to the 44px floor without changing how the control
+     looks. Use on small icon-only controls (the poster quick-add, rail arrows,
+     the progress stepper) where a 44px visual box would be too heavy.
+     The ELEMENT must be positioned (relative, absolute, ...). The utility does
+     not set position itself: doing so silently overrode `absolute` on callers,
+     which is how the library edit button ended up below its card. Unpositioned,
+     the ::after grows to the nearest positioned ancestor instead: the library
+     editor's Favorite switch once covered the whole dialog on phones.
+     app/hit-target.test.ts fails any hit-44 class list with no position. */
+  .hit-44::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+  }
+  /* Touch devices only. On a mouse-driven desktop the visual box is the target
+     and expanding it would swallow clicks meant for neighbouring controls. */
+  @media (hover: hover) and (pointer: fine) {
+    .hit-44::after {
+      content: none;
+    }
+  }
+
+  /* Marks a standalone text link as a real control, so the coarse-pointer rule
+     below grows it. Not for links inside a sentence: WCAG 2.5.8 exempts those,
+     and padding them would wreck the paragraph.
+
+     Deliberately sets NO properties here. An earlier version set
+     `display: inline-flex`, which sits in the same layer as Tailwind's display
+     utilities and silently beat `lg:hidden` on every button that used it, so
+     responsive hiding stopped working app-wide. A marker class must stay a
+     marker. Elements needing flex layout declare it themselves. */
+}
+
+/* The 44px floor, applied once instead of at ~46 call sites.
+   The shadcn sizes top out at 40px, so every control built at the default 36px
+   or sm 32px missed the floor on a phone. Rather than passing size="touch"
+   everywhere (fragile, and wrong on desktop where 36px density is correct),
+   the floor is enforced only where the pointer is actually coarse.
+   See docs/planning/04-components.md §7. */
+@media (pointer: coarse) {
+  [data-slot="button"],
+  [data-slot="toggle"],
+  [data-slot="toggle-group-item"],
+  [data-slot="select-trigger"],
+  [data-slot="tabs-trigger"],
+  [data-slot="dropdown-menu-item"],
+  .tap-target {
+    min-height: 44px;
+  }
+  /* Icon-only controls need width too, not just height, or the circle turns
+     into an oval. Every icon size carries tap-icon. The other selector covers
+     a Button with only an icon in it and no icon size. */
+  .tap-icon,
+  [data-slot="button"]:not(:has(> :not(svg))) {
+    min-width: 44px;
+  }
+  /* Affordances that only make sense with a pointer. Touch users swipe rails
+     and would just lose poster width to arrows they never press. */
+  .fine-only {
+    display: none !important;
+  }
+}
+
+/* Non-negotiable, and it lives here rather than being bolted on per component. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Text size (settings > appearance). The root font size steps and every rem
+   follows. Percentages, so a browser's own font size still counts: at the
+   usual 16px base these are 15, 16 and 18px. */
+html[data-text-size="compact"] {
+  font-size: 93.75%;
+}
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+/* Reduce motion (settings > appearance): the same floor as the system
+   setting above, switched on by the class the theme script sets. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Find Next's "Swipe" on the poster: its arrows drift a few times, then rest. */
+@keyframes klyvi-swipe-hint {
+  50% {
+    transform: translateX(4px);
+  }
+}
+.swipe-hint {
+  animation: klyvi-swipe-hint calc(var(--dur-max) * 3) ease-in-out 4;
+}
+
+/* Landing hero motion.
+
+   The marquee honors reduced motion like everything else: the system
+   setting and Settings' Reduce motion both start it still. It pauses on
+   hover and from its button (data-paused), since it runs for more than five
+   seconds (WCAG 2.2.2). Pressing that button (data-manual) is asking for the
+   motion, so it plays from then on whatever the setting. */
+/* The landing hero's entrance. CSS rather than framer so the hero is in the
+   server HTML at rest and the rise plays without waiting for JavaScript. The
+   reduced-motion floor and .reduce-motion both cut it short, and `both` fill
+   leaves it visible when they do. */
+@keyframes klyvi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.hero-rise {
+  animation: klyvi-rise var(--dur-max) var(--ease-enter) both;
+}
+
+@keyframes klyvi-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: klyvi-marquee 42s linear infinite;
+}
+.marquee-track[data-paused] {
+  animation-play-state: paused;
+}
+@media (hover: hover) {
+  .marquee-track:hover {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still, not cut short: the floor above would run one 0.01ms loop and
+     leave the strip at its end. This holds it at the start. */
+  .marquee-track:not([data-manual]) {
+    animation: none !important;
+  }
+}
+.reduce-motion .marquee-track:not([data-manual]) {
+  animation: none !important;
+}
+.marquee-track[data-manual] {
+  animation-duration: 42s !important;
+  animation-iteration-count: infinite !important;
+}
+
+/* The onboarding wall drifts, far slower than the landing marquee. Unlike the
+   marquee it is not an exception: the reduced-motion floor stops it. */
+.wall-drift {
+  animation: klyvi-marquee 160s linear infinite;
+}
+.reduce-motion .wall-drift {
+  animation: none !important;
+}
+
+/* Indeterminate progress. Base UI gives the indicator no width when value is
+   null, so the "still reading the file" phase of an import is styled and
+   animated here: a short violet fill sweeping across the track. */
+@keyframes klyvi-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(340%);
+  }
+}
+[data-slot="progress-indicator"][data-indeterminate] {
+  width: 30%;
+  animation: klyvi-progress-indeterminate 1.15s var(--ease-enter) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The universal killer would freeze the sweep off-screen. Fall back to a
+     calm static fill that still reads as "working, amount unknown". */
+  [data-slot="progress-indicator"][data-indeterminate] {
+    animation: none !important;
+    transform: none !important;
+    width: 100% !important;
+    opacity: 0.5;
+  }
+}
+.reduce-motion [data-slot="progress-indicator"][data-indeterminate] {
+  animation: none !important;
+  transform: none !important;
+  width: 100% !important;
+  opacity: 0.5;
+}

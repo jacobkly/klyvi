@@ -1,0 +1,43 @@
+# Env files hold secrets and must never enter the build context. Only the
+# example template is let through. The image gets its NEXT_PUBLIC_* values as
+# build args instead.
+.env*
+!.env.example
+
+# Installed and built inside the image.
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+# Written by the prebuild step inside the image.
+public/third-party-notices.txt
+
+# Version control, CI and hosting config.
+.git
+.gitignore
+.github
+.vercel
+Dockerfile
+.dockerignore
+
+# Local-only notes, docs and agent config.
+.claude
+CLAUDE.md
+README.md
+docs/
+
+# The archived beta has its own app and dependencies.
+beta-ui/
+
+# Tests and their config are not part of the build.
+coverage
+**/*.test.ts
+**/*.test.tsx
+vitest.config.mts
+vitest.setup.ts
+
+# Editor and OS noise.
+.vscode/
+.idea/
+.DS_Store
+npm-debug.log*
