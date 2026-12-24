@@ -19,6 +19,7 @@ import (
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/notifications"
 	"klyvi-api/internal/onboarding"
+	"klyvi-api/internal/people"
 	"klyvi-api/internal/platform/http/middleware"
 	"klyvi-api/internal/providers"
 	"klyvi-api/internal/rankings"
@@ -50,6 +51,8 @@ type Services struct {
 	Family *family.Repository
 	// Providers says where a title streams, rents or sells, per country.
 	Providers *providers.Service
+	// People serves a person and their titles in the catalog.
+	People *people.Service
 	// Discover filters the catalog by genre and year, for Explore.
 	Discover *discover.Service
 
@@ -163,6 +166,9 @@ func New(services Services) *chi.Mux {
 			r.Get("/{id}/providers", providers.NewAPI(services.Providers, "tv").Get)
 			r.Get("/", tvAPI.GetTvList)
 		})
+
+		r.With(middleware.CacheControl(catalogMaxAge, catalogSWR)).
+			Get("/people/{id}", people.NewAPI(services.People).Get)
 
 		r.Route("/discover", func(r chi.Router) {
 			r.Use(middleware.CacheControl(catalogMaxAge, catalogSWR))

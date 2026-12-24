@@ -9,7 +9,7 @@ import (
 // CacheControl marks successful responses cacheable with the given max-age and
 // stale-while-revalidate (seconds; swr omitted when 0). Only 2xx responses get
 // the header, so a transient upstream error is never cached at the browser or
-// CDN. Apply it only to public catalog reads — never to per-user routes.
+// CDN. A handler that sets its own Cache-Control keeps it. Apply it only to public catalog reads — never to per-user routes.
 //
 // A cacheable response also allows every origin, in place of the one the CORS
 // handler named. A CDN gives one stored copy to everyone, and Cloudflare
@@ -42,7 +42,9 @@ func (w *cacheControlWriter) WriteHeader(status int) {
 		w.wroteHeader = true
 		if status >= 200 && status < 300 {
 			h := w.Header()
-			h.Set("Cache-Control", w.value)
+			if h.Get("Cache-Control") == "" {
+				h.Set("Cache-Control", w.value)
+			}
 			h.Set("Access-Control-Allow-Origin", "*")
 			h["Vary"] = slices.DeleteFunc(h["Vary"], func(v string) bool { return v == "Origin" })
 		}

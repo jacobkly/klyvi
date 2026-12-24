@@ -14,6 +14,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"klyvi-api/internal/movies"
+	"klyvi-api/internal/people"
 	"klyvi-api/internal/platform/tmdb"
 	"klyvi-api/internal/providers"
 	"klyvi-api/internal/tv"
@@ -203,15 +204,21 @@ func refreshCatalog(ctx context.Context, dbConn *sqlx.DB, client *tmdb.Client, m
 		log.Printf("the time budget ran out; the next run starts with the %d still stale", res.left)
 	}
 
-	// Where-to-watch copies refetch on view after a week. One nobody viewed
-	// goes once it reaches the catalog age, inside TMDB's cache limit.
+	// Where-to-watch copies and people refetch on view. One nobody viewed goes
+	// once it reaches the catalog age, inside TMDB's cache limit.
 	pruneCtx, cancelPrune := context.WithTimeout(context.Background(), time.Minute)
 	pruned, pruneErr := providers.NewRepository(dbConn).DeleteOlderThan(pruneCtx, r.cutoff)
+	prunedPeople, peopleErr := people.NewRepository(dbConn).DeleteOlderThan(pruneCtx, r.cutoff)
 	cancelPrune()
 	if pruneErr != nil {
 		err = errors.Join(err, pruneErr)
 	} else {
 		log.Printf("watch providers: %d copies past the catalog age removed", pruned)
+	}
+	if peopleErr != nil {
+		err = errors.Join(err, peopleErr)
+	} else {
+		log.Printf("people: %d copies past the catalog age removed", prunedPeople)
 	}
 
 	if res.refreshed+res.removed > 0 {

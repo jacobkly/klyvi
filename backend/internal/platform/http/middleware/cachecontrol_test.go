@@ -82,3 +82,18 @@ func TestCacheControl_OneCopyServesEveryOrigin(t *testing.T) {
 		})
 	}
 }
+
+// A handler that knows its answer is incomplete shortens the window itself.
+func TestCacheControl_KeepsTheHandlersOwnValue(t *testing.T) {
+	h := middleware.CacheControl(3600, 86400)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	if got := rec.Header().Get("Cache-Control"); got != "public, max-age=60" {
+		t.Errorf("Cache-Control = %q, want the handler's own", got)
+	}
+}

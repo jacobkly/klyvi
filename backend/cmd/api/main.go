@@ -23,6 +23,7 @@ import (
 	"klyvi-api/internal/notifications"
 	"klyvi-api/internal/onboarding"
 	"klyvi-api/internal/opendata"
+	"klyvi-api/internal/people"
 	"klyvi-api/internal/platform/db"
 	"klyvi-api/internal/platform/http/middleware"
 	"klyvi-api/internal/platform/http/router"
@@ -271,6 +272,10 @@ func main() {
 		log.Fatalf("ADMIN_USER_IDS: %v", err)
 	}
 
+	// The raw client: a person is stored in Postgres, and their long payload
+	// would only push titles out of the shared cache.
+	peopleService := people.NewService(tmdbClient, people.NewRepository(dbConn))
+
 	r := router.New(router.Services{
 		Movies:         movieService,
 		TV:             tvService,
@@ -287,6 +292,7 @@ func main() {
 		SimilarTV:      similarTV,
 		Family:         family.NewRepository(dbConn),
 		Providers:      providers.NewService(cachedTMDB, providers.NewRepository(dbConn)),
+		People:         peopleService,
 		Discover:       discover.NewService(cachedTMDB),
 		AuthMW:         auth.Required,
 		OptionalAuthMW: auth.Optional,
