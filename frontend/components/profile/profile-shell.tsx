@@ -11,11 +11,17 @@ import { AccountLinks } from "@/components/profile/account-links";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { listInteractions } from "@/lib/api/interactions";
 import { getFeed } from "@/lib/api/reco";
 import { listTracking } from "@/lib/api/tracking";
 import { getMyStats } from "@/lib/api/users";
 import { tasteTags } from "@/lib/taste";
-import type { LibraryEntry, Reason, UserStats } from "@/lib/types";
+import type {
+  Interaction,
+  LibraryEntry,
+  Reason,
+  UserStats,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { tmdbImage } from "@/lib/tmdb-image";
 
@@ -28,7 +34,42 @@ export type ProfileData = {
   taste: Loaded<Reason[]>;
   /** Server-aggregated stats. */
   stats: Loaded<UserStats>;
+  /** How many titles the user has rated, likes included. */
+  rated?: Loaded<RatedCount>;
 };
+
+/** `more` is set when the history was cut short, so the count is a floor. */
+export type RatedCount = { count: number; more: boolean };
+
+/** The most rows GET /v1/interactions sends. */
+const RATED_ROWS_MAX = 1000;
+
+/**
+ * Titles rated anywhere. A like or a "not for me" is a rating that leaves no
+ * score in the library, so the library alone counts too few. A title rated
+ * twice counts once.
+ */
+function countRated(entries: LibraryEntry[], ratings: Interaction[]): RatedCount {
+  const titles = new Set([
+    ...entries
+      .filter((e) => e.score != null)
+      .map((e) => `${e.mediaType}-${e.mediaId}`),
+    ...ratings.map((r) => `${r.mediaType}-${r.mediaId}`),
+  ]);
+  return { count: titles.size, more: ratings.length >= RATED_ROWS_MAX };
+}
+
+/** The best-rated title with art. With no scores yet, the latest title the
+ *  user has started or seen, then the latest one they plan to. */
+function bannerEntry(entries: LibraryEntry[]): LibraryEntry | undefined {
+  const rank = (e: LibraryEntry) =>
+    e.score ?? (e.status === "planning" ? -2 : -1);
+  return entries
+    .filter((e) => e.backdropPath)
+    .sort(
+      (a, b) => rank(b) - rank(a) || b.updatedAt.localeCompare(a.updatedAt)
+    )[0];
+}
 
 const ProfileContext = React.createContext<ProfileData | null>(null);
 
@@ -54,7 +95,7 @@ const TABS = [
 
 /**
  * The profile chrome shared by both tabs: full-bleed banner built from the
- * user's highest-rated backdrop (the posters are the light source, so the
+ * user's own library (the posters are the light source, so the
  * banner is artwork, not decoration), overlapping avatar, identity line,
  * and the tab row.
  *
@@ -68,6 +109,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = React.useState<Loaded<LibraryEntry[]>>();
   const [taste, setTaste] = React.useState<Loaded<Reason[]>>();
   const [stats, setStats] = React.useState<Loaded<UserStats>>();
+  const [ratings, setRatings] = React.useState<Loaded<Interaction[]>>();
   /** Bumped by the error state's Try again to refetch everything. */
   const [attempt, setAttempt] = React.useState(0);
 
@@ -97,6 +139,14 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
         if (live) setStats(null);
       }
     );
+    listInteractions({ kind: "rated", limit: RATED_ROWS_MAX }).then(
+      (v) => {
+        if (live) setRatings(v);
+      },
+      () => {
+        if (live) setRatings(null);
+      }
+    );
     return () => {
       live = false;
     };
@@ -106,12 +156,21 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
     setEntries(undefined);
     setTaste(undefined);
     setStats(undefined);
+    setRatings(undefined);
     setAttempt((n) => n + 1);
   }
 
   const data = React.useMemo<ProfileData | null>(
-    () => (entries ? { entries, taste, stats } : null),
-    [entries, taste, stats]
+    () =>
+      entries
+        ? {
+            entries,
+            taste,
+            stats,
+            rated: ratings ? countRated(entries, ratings) : ratings,
+          }
+        : null,
+    [entries, taste, stats, ratings]
   );
 
   // The session's profile usually lands first. If it has not by the time
@@ -121,20 +180,26 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
     me != null || (!sessionLoading && entries !== undefined);
   const avatarSrc = me?.avatarUrl ?? null;
   const birthdayLine = me?.birthday ? formatBirthday(me.birthday) : null;
-  // A set banner_url wins; otherwise the highest-rated backdrop stands in.
+  // A set banner_url wins; otherwise one from the library stands in.
   // bannerUrl is a full URL, the backdrop is a TMDB path. Chosen only once
   // the identity is known, so a set banner never swaps in over artwork.
-  const best = (entries ?? [])
-    .filter((e) => e.score != null && e.backdropPath)
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
+  const best = bannerEntry(entries ?? []);
   const bannerSrc = identityReady
     ? (me?.bannerUrl ?? tmdbImage(best?.backdropPath))
     : null;
+  // Nothing to show, now that everything has loaded: the banner folds away
+  // instead of leaving a blank band.
+  const noBanner = identityReady && entries !== undefined && !bannerSrc;
 
   return (
     <main className="flex-1">
       {/* Banner: real artwork, dimmed so the identity line holds contrast. */}
-      <div className="relative h-40 w-full overflow-hidden bg-card sm:h-52">
+      <div
+        className={cn(
+          "relative w-full overflow-hidden",
+          noBanner ? "h-12" : "h-40 bg-card sm:h-52"
+        )}
+      >
         {bannerSrc ? (
           <>
             <Image

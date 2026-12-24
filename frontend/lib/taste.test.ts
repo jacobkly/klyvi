@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Scored } from "@/lib/types";
 
-import { tasteTags } from "./taste";
+import { earlyPicksNote, tasteTags } from "./taste";
 
 function pick(id: number, reasons: Scored["reasons"] = []): Scored {
   return {
@@ -67,5 +67,30 @@ describe("tasteTags", () => {
     }));
     expect(tasteTags([pick(1, tags), pick(2, tags)])).toHaveLength(6);
     expect(tasteTags([pick(1, tags), pick(2, tags)], 3)).toHaveLength(3);
+  });
+});
+
+describe("earlyPicksNote", () => {
+  it("counts down to the full taste profile", () => {
+    expect(earlyPicksNote(2)).toEqual({
+      title: "Early picks.",
+      detail: "18 more ratings and Klyvi knows you better.",
+    });
+    expect(earlyPicksNote(19)?.detail).toBe(
+      "1 more rating and Klyvi knows you better."
+    );
+  });
+
+  it("does not call picks early when nothing is rated", () => {
+    expect(earlyPicksNote(0)).toEqual({
+      title: "No ratings yet.",
+      detail: "20 ratings and Klyvi knows you better.",
+    });
+  });
+
+  it("says nothing once there are enough, or when the count is unknown", () => {
+    expect(earlyPicksNote(20)).toBeNull();
+    expect(earlyPicksNote(null)).toBeNull();
+    expect(earlyPicksNote(undefined)).toBeNull();
   });
 });

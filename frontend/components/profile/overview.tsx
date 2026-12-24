@@ -23,6 +23,10 @@ import {
   type TrackingStatus,
 } from "@/lib/types";
 
+/** Days with something logged before the heatmap says anything. Below this it
+ *  is a wall of empty squares. */
+const HEATMAP_MIN_DAYS = 7;
+
 /** "Completed Dune: Part Two", "Rated Parasite 94", "Rated Up: liked it". */
 function activityLine(e: LibraryEntry, system: ScoringSystem): string {
   // A show's seasons share its title, so the line names the season (#75).
@@ -54,16 +58,19 @@ export function ProfileOverview() {
   const [activityFeed] = usePref("activityFeed");
   const [scoringSystem] = usePref("scoringSystem");
   if (!data) return null;
-  const { entries, taste, stats } = data;
+  const { entries, taste, stats, rated } = data;
 
-  const rated = entries.filter((e) => e.score != null);
-  const mean = rated.length
-    ? Math.round(rated.reduce((n, e) => n + (e.score ?? 0), 0) / rated.length)
+  const scored = entries.filter((e) => e.score != null);
+  const mean = scored.length
+    ? Math.round(scored.reduce((n, e) => n + (e.score ?? 0), 0) / scored.length)
     : null;
 
   const kpis: { label: string; value: string }[] = [
     { label: "Tracked", value: String(entries.length) },
-    { label: "Rated", value: String(rated.length) },
+    {
+      label: "Rated",
+      value: rated ? `${rated.count}${rated.more ? "+" : ""}` : "–",
+    },
     { label: "Mean score", value: mean != null ? String(mean) : "–" },
     {
       label: "Completed",
@@ -88,7 +95,7 @@ export function ProfileOverview() {
     "dropped",
   ];
 
-  const highlights = [...rated]
+  const highlights = [...scored]
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
     .slice(0, 8);
 
@@ -102,6 +109,8 @@ export function ProfileOverview() {
   // The genre overview is a preview of Stats, so it waits for the same
   // threshold the Stats tab does.
   const progress = statsProgress(entries);
+  const activeDays = stats?.activity.filter((d) => d.count > 0).length ?? 0;
+  const showHeatmap = activeDays >= HEATMAP_MIN_DAYS;
   const topGenres = stats?.genres.slice(0, 5) ?? [];
   const maxGenre = Math.max(1, ...topGenres.map((g) => g.count));
 
@@ -127,7 +136,7 @@ export function ProfileOverview() {
             <SectionHeader title="Activity" className="mb-4" />
             <Skeleton className="h-28 rounded-lg" />
           </section>
-        ) : stats && stats.activity.length > 0 ? (
+        ) : stats && showHeatmap ? (
           <section className="mt-10">
             <SectionHeader title="Activity" className="mb-4" />
             <ActivityHeatmap activity={stats.activity} />

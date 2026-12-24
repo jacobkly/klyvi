@@ -155,6 +155,23 @@ describe("HomeClient", () => {
       ).toBeInTheDocument();
     });
 
+    it("shows two reasons before the rest fold into a count", async () => {
+      getFeed.mockResolvedValue([
+        pick({
+          reasons: [
+            { kind: "genre", id: 18, name: "Drama" },
+            { kind: "keyword", id: 2, name: "heist" },
+            { kind: "genre", id: 80, name: "Crime" },
+          ],
+        }),
+      ]);
+      render(<HomeClient />);
+      await screen.findByRole("region", { name: "Tonight's pick" });
+      expect(within(heroOf()).getByText("Drama")).toBeInTheDocument();
+      expect(within(heroOf()).getByText("Heist")).toBeInTheDocument();
+      expect(within(heroOf()).getByText("+1")).toBeInTheDocument();
+    });
+
     it("leads with the next of the top few on the next visit", async () => {
       window.localStorage.setItem("klyvi:hero-turn", "1");
       getFeed.mockResolvedValue(picks(6));
@@ -472,8 +489,22 @@ describe("HomeClient", () => {
     expect(listTracking).toHaveBeenCalledTimes(2);
   });
 
+  it("calls picks from a few ratings early, not unknown", async () => {
+    listInteractions.mockResolvedValue([{ kind: "rated" }, { kind: "rated" }]);
+    render(<HomeClient />);
+    expect(await screen.findByText("Early picks.")).toBeInTheDocument();
+    expect(
+      screen.getByText("18 more ratings and Klyvi knows you better.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Rate more" })).toHaveAttribute(
+      "href",
+      "/onboarding/rate"
+    );
+    expect(screen.queryByText(/does not know your taste/)).toBeNull();
+  });
+
   it("keeps the taste nudge away once dismissed, on later visits too", async () => {
-    const nudge = "Klyvi does not know your taste yet";
+    const nudge = "No ratings yet.";
     const { unmount } = render(<HomeClient />);
     expect(await screen.findByText(nudge)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));

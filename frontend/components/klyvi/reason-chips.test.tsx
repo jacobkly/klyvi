@@ -113,6 +113,15 @@ describe("ReasonChips", () => {
     ).toHaveAttribute("title", `because you liked ${name}`);
   });
 
+  it("sets larger type on a lead pick and small type on a card", () => {
+    const { rerender } = render(<ReasonChips reasons={reasons.slice(0, 1)} />);
+    expect(screen.getByText("Slow-Burn").closest("li")).not.toHaveClass(
+      "text-sm"
+    );
+    rerender(<ReasonChips reasons={reasons.slice(0, 1)} size="lg" />);
+    expect(screen.getByText("Slow-Burn").closest("li")).toHaveClass("text-sm");
+  });
+
   it("labels the group for assistive tech", () => {
     render(<ReasonChips reasons={reasons.slice(0, 2)} />);
     expect(

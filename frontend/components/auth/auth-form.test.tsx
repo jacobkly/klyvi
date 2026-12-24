@@ -47,12 +47,11 @@ describe("AuthForm", () => {
     return user;
   }
 
-  /** Sign-up needs all four fields; confirm defaults to matching. */
+  /** Sign-up needs all three fields. */
   async function fillSignup(
     username: string,
     email: string,
-    password: string,
-    confirm = password
+    password: string
   ) {
     const user = userEvent.setup();
     if (username)
@@ -60,8 +59,6 @@ describe("AuthForm", () => {
     if (email) await user.type(screen.getByLabelText("Email"), email);
     if (password)
       await user.type(screen.getByLabelText("Password"), password);
-    if (confirm)
-      await user.type(screen.getByLabelText("Confirm password"), confirm);
     return user;
   }
 
@@ -85,19 +82,27 @@ describe("AuthForm", () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
-  it("rejects a signup whose passwords do not match", async () => {
+  it("asks for the password once, with a way to see it", async () => {
     render(<AuthForm mode="signup" />);
-    const user = await fillSignup(
-      "jacob",
-      "a@b.com",
-      "longenough",
-      "longenoughX"
-    );
-    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.queryByLabelText("Confirm password")).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
+  });
+
+  it("says what comes next on sign-up only", () => {
+    const { unmount } = render(<AuthForm mode="signup" />);
     expect(
-      screen.getByText("Those passwords do not match.")
+      screen.getByText("Next: rate some films. Or skip it.")
     ).toBeInTheDocument();
-    expect(signUp).not.toHaveBeenCalled();
+    unmount();
+    render(<AuthForm mode="signin" />);
+    expect(screen.queryByText(/^Next:/)).toBeNull();
+  });
+
+  it("never sends the password in the URL if submitted before hydration", () => {
+    const { container } = render(<AuthForm mode="signin" />);
+    expect(container.querySelector("form")).toHaveAttribute("method", "post");
   });
 
   it("rejects a too-short username and an illegal character", async () => {
@@ -198,7 +203,7 @@ describe("AuthForm", () => {
   // #106: 36 px fields are below the touch floor on a phone.
   it("grows its inputs to 44 px on touch", () => {
     render(<AuthForm mode="signup" />);
-    for (const label of ["Username", "Email", "Password", "Confirm password"]) {
+    for (const label of ["Username", "Email", "Password"]) {
       expect(screen.getByLabelText(label).className).toContain(
         "pointer-coarse:h-11"
       );
@@ -224,10 +229,9 @@ describe("AuthForm", () => {
     );
   });
 
-  it("shows no username or confirm field on sign-in", () => {
+  it("shows no username field on sign-in", () => {
     render(<AuthForm mode="signin" />);
     expect(screen.queryByLabelText("Username")).toBeNull();
-    expect(screen.queryByLabelText("Confirm password")).toBeNull();
   });
 
   it("maps invalid credentials to the no-match copy and keeps the email", async () => {

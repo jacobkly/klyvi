@@ -17,7 +17,7 @@ export type HeroAction = "save" | "seen" | "dismiss";
 
 /**
  * The pick for tonight, full width over its backdrop: the title, the
- * strongest reason, and the three things you can do about it. The other top
+ * two strongest reasons, and the three things you can do about it. The other top
  * picks sit beside it as posters, and choosing one brings it in. Below lg
  * the backdrop has the top of the card to itself and the words start where it
  * fades out, so nothing covers the picture.
@@ -96,7 +96,7 @@ export function HomeHero({
               {meta.join(" · ")}
             </p>
           ) : null}
-          <ReasonChips reasons={pick.reasons} max={1} className="mt-3" />
+          <ReasonChips reasons={pick.reasons} max={2} size="lg" className="mt-3" />
 
           <div className="mt-4 grid grid-cols-3 gap-2 md:flex md:flex-wrap">
             <Button

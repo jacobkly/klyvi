@@ -33,10 +33,9 @@ import { usePref } from "@/lib/local-prefs";
 import { mediaHref } from "@/lib/media-href";
 import { formatRuntime, formatSeasons } from "@/lib/mock-media";
 import { useReducedMotion } from "@/lib/motion";
+import { earlyPicksNote } from "@/lib/taste";
 import { watchWindowPhrase } from "@/lib/time-of-day";
 import type { FeedMedia, FeedMood, Scored } from "@/lib/types";
-
-const TIER_THRESHOLD = 20; // klyvi/docs/API.md: Tier 2 at >= 20 interactions.
 
 /**
  * The moods the API ranks the feed by (`?mood=`). Each is its own ranking of
@@ -211,9 +210,6 @@ export function FindClient({
       )
       .catch(() => setInteractions(null));
   }, [mock, user]);
-
-  const remaining =
-    interactions != null ? Math.max(0, TIER_THRESHOLD - interactions) : null;
 
   // A pick the user is actually looking at is an impression; the batcher
   // dedupes and holds them, so stepping back and forth costs nothing.
@@ -557,10 +553,8 @@ export function FindClient({
       ? `Your pick for ${timePhrase}`
       : `Your ${total} picks for ${timePhrase}`;
   const shrinking = total < phase.size && phase.reserve.length === 0;
-  const ratingsNote =
-    remaining != null && remaining > 0 && interactions !== 0
-      ? `${remaining} more ${remaining === 1 ? "rating" : "ratings"} and Klyvi switches to your full taste profile.`
-      : null;
+  const early = earlyPicksNote(interactions);
+  const ratingsNote = early ? `${early.title} ${early.detail}` : null;
   const ratingDialog = rating ? (
     <RatingDialog
       title={rating.title}
@@ -596,6 +590,7 @@ export function FindClient({
           onDismiss={() => act("dismiss")}
           onNewSet={() => void fetchPicks()}
           onChangeMood={changeMood}
+          chipSize="lg"
           changeLabel={advanced ? "Change filters" : "Change mood"}
         />
       )}

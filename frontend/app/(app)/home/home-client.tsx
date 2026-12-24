@@ -30,7 +30,7 @@ import { usePref } from "@/lib/local-prefs";
 import { mediaHref } from "@/lib/media-href";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
 import { mockFeed } from "@/lib/mock-reco";
-import { tasteTags } from "@/lib/taste";
+import { earlyPicksNote, tasteTags } from "@/lib/taste";
 import { dismissPick, ratePick, savePick } from "@/lib/pick-actions";
 import type { LibraryEntry, Scored } from "@/lib/types";
 
@@ -40,7 +40,6 @@ import { ActivityList, ComingUpCard, ContinueCard } from "./home-sections";
 const NUDGE_KEY = "klyvi:nudge-dismissed";
 /** Counts visits, so the hero leads with a different top pick each time. */
 const HERO_TURN_KEY = "klyvi:hero-turn";
-const TIER_THRESHOLD = 20;
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -299,8 +298,7 @@ export function HomeClient({ simulate }: { simulate?: string }) {
   );
   const upcoming = comingUp(entries ?? []);
   const recent = recentActivity(entries ?? [], activityFeed, 6);
-  const showNudge =
-    !nudgeDismissed && ratedCount != null && ratedCount < TIER_THRESHOLD;
+  const early = nudgeDismissed ? null : earlyPicksNote(ratedCount);
 
   return (
     <main className="mx-auto w-full max-w-[1400px] px-4 py-8 md:px-6">
@@ -319,15 +317,17 @@ export function HomeClient({ simulate }: { simulate?: string }) {
       {/* Action sits inline with the dismiss rather than stacked under the
           copy: a nudge that costs three lines of the fold is working against
           the screen it interrupts. */}
-      {showNudge ? (
+      {early ? (
         <div className="mt-4 flex flex-col gap-3 rounded-lg bg-card px-4 py-3 ring-1 ring-foreground/10 sm:flex-row sm:items-center sm:gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-foreground">
-              Klyvi does not know your taste yet
+              {early.title}
             </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Rate 20 films, about 90 seconds, and recommendations get a lot
-              better.
+            <p
+              data-numeric
+              className="mt-0.5 text-sm text-muted-foreground"
+            >
+              {early.detail}
             </p>
           </div>
           <div className="flex shrink-0 items-center justify-between gap-1 sm:justify-end">
@@ -335,7 +335,7 @@ export function HomeClient({ simulate }: { simulate?: string }) {
               href="/onboarding/rate"
               className={buttonVariants({ size: "sm" })}
             >
-              Start rating
+              {ratedCount ? "Rate more" : "Start rating"}
             </Link>
             <Button
               variant="ghost"

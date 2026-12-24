@@ -10,6 +10,7 @@ const listTracking = vi.fn();
 const getFeed = vi.fn();
 const getMovie = vi.fn();
 const getMyStats = vi.fn();
+const listInteractions = vi.fn();
 const session: { profile: UserProfile | null; loading: boolean } = {
   profile: null,
   loading: false,
@@ -21,6 +22,9 @@ vi.mock("@/lib/api/users", () => ({
 }));
 vi.mock("@/lib/api/tracking", () => ({
   listTracking: (...a: unknown[]) => listTracking(...a),
+}));
+vi.mock("@/lib/api/interactions", () => ({
+  listInteractions: (...a: unknown[]) => listInteractions(...a),
 }));
 vi.mock("@/lib/api/reco", () => ({
   getFeed: (...a: unknown[]) => getFeed(...a),
@@ -93,6 +97,7 @@ describe("ProfileShell", () => {
     getFeed.mockReset().mockResolvedValue([]);
     getMovie.mockReset().mockResolvedValue(null);
     getMyStats.mockReset().mockRejectedValue(new Error("no stats in test"));
+    listInteractions.mockReset().mockResolvedValue([]);
     window.localStorage.clear();
   });
 
@@ -175,6 +180,68 @@ describe("ProfileShell", () => {
     await screen.findByText("context entries: 3");
     expect(bannerSrc(container)).toContain("/best.jpg");
     expect(getMovie).not.toHaveBeenCalled();
+  });
+
+  function RatedProbe() {
+    const rated = useProfile()?.rated;
+    return (
+      <p>rated: {rated ? `${rated.count}${rated.more ? "+" : ""}` : "none"}</p>
+    );
+  }
+
+  it("counts likes as ratings, each title once", async () => {
+    listTracking.mockResolvedValue([
+      entry({ mediaId: 1, score: 95 }),
+      entry({ mediaId: 2, score: null }),
+    ]);
+    listInteractions.mockResolvedValue([
+      { mediaId: 1, mediaType: "movie", kind: "rated" },
+      { mediaId: 2, mediaType: "movie", kind: "rated" },
+      { mediaId: 2, mediaType: "movie", kind: "rated" },
+    ]);
+    render(
+      <ProfileShell>
+        <RatedProbe />
+      </ProfileShell>
+    );
+    expect(await screen.findByText("rated: 2")).toBeInTheDocument();
+  });
+
+  it("gives no rated count when the history fails", async () => {
+    listInteractions.mockRejectedValue(new Error("boom"));
+    render(
+      <ProfileShell>
+        <Probe />
+        <RatedProbe />
+      </ProfileShell>
+    );
+    await screen.findByText("context entries: 1");
+    expect(screen.getByText("rated: none")).toBeInTheDocument();
+  });
+
+  it("uses a seen title's art before anything has a score", async () => {
+    listTracking.mockResolvedValue([
+      entry({ mediaId: 1, score: null, status: "planning", backdropPath: "/plan.jpg" }),
+      entry({ mediaId: 2, score: null, backdropPath: "/seen.jpg" }),
+    ]);
+    const { container } = render(
+      <ProfileShell>
+        <Probe />
+      </ProfileShell>
+    );
+    await screen.findByText("context entries: 2");
+    expect(bannerSrc(container)).toContain("/seen.jpg");
+  });
+
+  it("folds the banner away when there is no art", async () => {
+    listTracking.mockResolvedValue([]);
+    const { container } = render(
+      <ProfileShell>
+        <Probe />
+      </ProfileShell>
+    );
+    await screen.findByText("context entries: 0");
+    expect(container.querySelector("main > div")).toHaveClass("h-12");
   });
 
   it("prefers the banner the user set", async () => {

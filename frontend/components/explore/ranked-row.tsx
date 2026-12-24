@@ -12,7 +12,8 @@ import { tmdbImage } from "@/lib/tmdb-image";
 /**
  * One row of a top list: rank numeral, poster thumb, title block,
  * community score. The rank column is fixed-width mono so 7, 42, and 100
- * all sit on the same grid. The whole row links to the title. A title the
+ * all sit on the same grid. A long title takes a second line, and phones
+ * drop the "/ 100" to give it the room. The whole row links to the title. A title the
  * user has seen through gets the watched check on its thumb.
  */
 export function RankedRow({
@@ -32,13 +33,13 @@ export function RankedRow({
     <li>
       <Link
         href={href}
-        className="flex items-center gap-4 rounded-lg bg-card p-3 ring-1 ring-foreground/10 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/30"
+        className="flex items-center gap-3 rounded-lg bg-card p-3 ring-1 ring-foreground/10 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/30 sm:gap-4"
       >
         <span
           data-numeric
           className={cn(
-            "shrink-0 text-right font-mono text-lg text-muted-foreground",
-            deep ? "w-14" : "w-12"
+            "shrink-0 text-right font-mono text-sm text-muted-foreground sm:text-lg",
+            deep ? "w-11 sm:w-14" : "w-9 sm:w-12"
           )}
         >
           #{item.rank}
@@ -73,7 +74,7 @@ export function RankedRow({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-foreground">
+          <p className="line-clamp-2 text-sm font-medium text-foreground">
             {item.title}
           </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -89,7 +90,10 @@ export function RankedRow({
             className="shrink-0 font-mono text-sm text-foreground"
           >
             {Math.round(item.score * 10)}
-            <span className="text-muted-foreground"> / 100</span>
+            <span className="hidden text-muted-foreground sm:inline">
+              {" "}
+              / 100
+            </span>
           </span>
         ) : (
           <span

@@ -21,7 +21,6 @@ import {
   validateEmail,
   validateOnBlur,
   validatePassword,
-  validatePasswordConfirm,
 } from "@/lib/validation";
 
 /** 44 px on a phone, the touch floor. The default 36 px stays on desktop. */
@@ -62,7 +61,7 @@ type FormError = {
   action?: "signin" | "resend";
 };
 
-type FieldName = "username" | "email" | "password" | "confirm";
+type FieldName = "username" | "email" | "password";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 /**
@@ -85,7 +84,6 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const [username, setUsername] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [confirm, setConfirm] = React.useState("");
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [showPassword, setShowPassword] = React.useState(false);
   const [pending, setPending] = React.useState(false);
@@ -107,9 +105,8 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         username: validateUsername,
         email: validateEmail,
         password: validatePassword,
-        confirm: (v) => validatePasswordConfirm(password, v),
       }),
-      [password]
+      []
     );
 
   function setFieldError(name: FieldName, message: string | null) {
@@ -182,12 +179,11 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
     // first, so the form does not reveal its problems one at a time.
     const checks: FieldName[] = signin
       ? ["email", "password"]
-      : ["username", "email", "password", "confirm"];
+      : ["username", "email", "password"];
     const values: Record<FieldName, string> = {
       username,
       email,
       password,
-      confirm,
     };
     const found: FieldErrors = {};
     for (const name of checks) {
@@ -366,6 +362,9 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       ) : null}
 
       <form
+        // A submit before the page is ready goes to the browser instead of
+        // submitEmail. Without this it would put the password in the URL.
+        method="post"
         onSubmit={submitEmail}
         className="mt-6 flex flex-col gap-4"
         noValidate
@@ -472,30 +471,6 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           )}
         </FormField>
 
-        {!signin ? (
-          <FormField
-            id="auth-confirm"
-            label="Confirm password"
-            error={fieldErrors.confirm}
-          >
-            {(field) => (
-              <Input
-                {...field}
-                name="auth-confirm"
-                className={FIELD}
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => {
-                  setConfirm(e.target.value);
-                  revalidate("confirm", e.target.value);
-                }}
-                onBlur={(e) => handleBlur("confirm", e.target.value)}
-              />
-            )}
-          </FormField>
-        ) : null}
-
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error.message}{" "}
@@ -528,6 +503,12 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
               ? "Sign in"
               : "Create account"}
         </Button>
+
+        {!signin ? (
+          <p className="text-sm text-muted-foreground">
+            Next: rate some films. Or skip it.
+          </p>
+        ) : null}
       </form>
 
       <p className="mt-5 text-sm text-muted-foreground">
