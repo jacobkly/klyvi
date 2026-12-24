@@ -6,6 +6,7 @@ import { DetailLayout } from "@/components/media/detail-layout";
 import { DetailShelvesSkeleton } from "@/components/media/detail-shelves";
 import { EpisodeList } from "@/components/media/episode-list";
 import { SeasonNav } from "@/components/media/season-nav";
+import { TitleReasons } from "@/components/media/title-reasons";
 import { WhereToWatch } from "@/components/media/where-to-watch";
 import { getFamily, getTvSeason, getTvSeries } from "@/lib/api/catalog";
 import { seasonFacts } from "@/lib/media-facts";
@@ -96,7 +97,8 @@ export default async function SeasonPage({
       episodeCount={episodeCount}
       backdropPath={series.backdropPath}
       posterPath={posterPath}
-      title={`${series.title} · ${season.name ?? `Season ${seasonNumber}`}`}
+      series={{ title: series.title, href: `/tv/${series.tmdbId}` }}
+      title={season.name ?? `Season ${seasonNumber}`}
       year={season.year}
       releaseDate={season.airDate}
       directorLine={null}
@@ -107,11 +109,11 @@ export default async function SeasonPage({
       nav={
         <SeasonNav
           tmdbId={series.tmdbId}
-          seriesTitle={series.title}
           seasons={series.seasons}
           current={seasonNumber}
         />
       }
+      reasons={<TitleReasons kind="tv" tmdbId={series.tmdbId} />}
       watch={
         <WhereToWatch kind="tv" tmdbId={series.tmdbId} title={series.title} />
       }

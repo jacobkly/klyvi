@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DetailError } from "@/components/media/detail-states";
 import { DetailLayout } from "@/components/media/detail-layout";
 import { DetailShelvesSkeleton } from "@/components/media/detail-shelves";
+import { TitleReasons } from "@/components/media/title-reasons";
 import { WhereToWatch } from "@/components/media/where-to-watch";
 import { SeriesActions } from "@/components/media/series-actions";
 import {
@@ -112,6 +113,7 @@ export default async function TvPage({
             <TvShelves family={family} similar={similar} />
           </Suspense>
         }
+        reasons={<TitleReasons kind="tv" tmdbId={tmdbId} />}
         watch={<WhereToWatch kind="tv" tmdbId={tmdbId} title={t.title} />}
         extra={<SeasonGrid seasons={seasons} />}
       />

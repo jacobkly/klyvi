@@ -119,6 +119,31 @@ describe("DetailLayout tracking state", () => {
   });
 });
 
+describe("DetailLayout hero", () => {
+  beforeEach(() => {
+    sessionUser = null;
+  });
+
+  it("links a season's title to its series", () => {
+    renderDetail({
+      title: "Season 2",
+      series: { title: "Severance", href: "/tv/95396" },
+    });
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("Severance · Season 2");
+    expect(within(heading).getByRole("link", { name: "Severance" })).toHaveAttribute(
+      "href",
+      "/tv/95396"
+    );
+  });
+
+  it("puts the reasons ahead of where to watch, each once", () => {
+    renderDetail({ reasons: <p>reasons</p>, watch: <p>watch</p> });
+    const reasons = screen.getByText("reasons");
+    expect(reasons.nextElementSibling).toBe(screen.getByText("watch"));
+  });
+});
+
 describe("DetailLayout saves", () => {
   beforeEach(() => {
     sessionUser = { id: "u1" };

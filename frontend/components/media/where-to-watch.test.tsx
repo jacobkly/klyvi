@@ -111,16 +111,32 @@ describe("WhereToWatch", () => {
     expect(within(section).getByRole("link", { name: /JustWatch/ })).toBeInTheDocument();
   });
 
-  it("stays out of the way for a title with no offers anywhere", async () => {
+  it("folds a long row behind a count in the hero, and opens it", async () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({
+      id: i + 1,
+      name: `Shop ${i + 1}`,
+      logoPath: null,
+    }));
+    getProviders.mockResolvedValue(offers({ stream: [], buy: many }));
+    render(<WhereToWatch kind="movies" tmdbId={1} title="A film" />);
+
+    const buy = await screen.findByRole("list", { name: "Buy" });
+    const tile = (n: number) => within(buy).getByText(`Shop ${n}`).closest("li");
+    expect(tile(3)).not.toHaveClass("lg:hidden");
+    expect(tile(4)).toHaveClass("lg:hidden");
+    fireEvent.click(within(buy).getByRole("button", { name: "Show 3 more under Buy" }));
+    expect(tile(4)).not.toHaveClass("lg:hidden");
+    expect(within(buy).queryByRole("button")).toBeNull();
+  });
+
+  it("says a title has no offers anywhere, only where the hero has room", async () => {
     getProviders.mockResolvedValue(
       offers({ stream: [], buy: [], link: null, regions: [] })
     );
-    const { container } = render(
-      <WhereToWatch kind="movies" tmdbId={2} title="Obscure" />
-    );
+    render(<WhereToWatch kind="movies" tmdbId={2} title="Obscure" />);
 
-    await waitFor(() => expect(getProviders).toHaveBeenCalled());
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    const line = await screen.findByText(/options for Obscure in any country yet/);
+    expect(line.closest("section")).toHaveClass("hidden", "lg:block");
   });
 
   it("offers a retry when the request fails", async () => {

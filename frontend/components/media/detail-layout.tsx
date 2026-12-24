@@ -2,6 +2,7 @@
 
 import { Heart } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
@@ -67,6 +68,7 @@ function DetailLayout({
   certification = null,
   releaseDate = null,
   trailerKey = null,
+  series,
   directorLine,
   tagline,
   overview,
@@ -77,6 +79,7 @@ function DetailLayout({
   cast,
   crew,
   shelves,
+  reasons,
   watch,
   extra,
   nav,
@@ -104,6 +107,8 @@ function DetailLayout({
   releaseDate?: string | null;
   /** TMDB's official YouTube trailer. Null hides the Trailer button. */
   trailerKey?: string | null;
+  /** On a season page, the series the title belongs to, linked ahead of it. */
+  series?: { title: string; href: string };
   directorLine: string | null;
   tagline: string | null;
   overview: string | null;
@@ -120,10 +125,14 @@ function DetailLayout({
    *  A slot rather than data so the page can stream them in on their own
    *  Suspense boundary; see DetailShelves. */
   shelves?: React.ReactNode;
-  /** Where to watch, first in the main column: it is what you act on. */
+  /** Why this title fits you (TitleReasons), at the top of the hero's right
+   *  side. */
+  reasons?: React.ReactNode;
+  /** Where to watch: it is what you act on. The right side of the hero from
+   *  lg up, straight under it on anything narrower. */
   watch?: React.ReactNode;
   extra?: React.ReactNode;
-  /** Above the hero row: the season page's way back to its series. */
+  /** Above the hero row: the season page's steps to its other seasons. */
   nav?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -149,6 +158,8 @@ function DetailLayout({
   const [overviewOpen, setOverviewOpen] = React.useState(false);
   const [crewOpen, setCrewOpen] = React.useState(false);
   const out = outLabel(releaseDate);
+  /** The name where it stands alone: a season with its series. */
+  const fullTitle = series ? `${series.title} · ${title}` : title;
 
   /** Shows an entry, or no entry at all. */
   const show = React.useCallback((edit: TrackingEdit | null) => {
@@ -378,8 +389,10 @@ function DetailLayout({
           {nav}
           {/* The hero is one grid so the controls exist once. Phone: poster
               beside the title, controls across, then the story. Wider: the
-              controls sit under the poster and the story beside them. */}
-          <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-5 [grid-template-areas:'poster_head'_'ctrl_ctrl'_'body_body'] sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_1fr] sm:gap-x-8 sm:gap-y-3 sm:[grid-template-areas:'poster_head'_'poster_body'_'ctrl_body'] lg:grid-cols-[13rem_minmax(0,1fr)]">
+              controls sit under the poster and the story beside them. From
+              lg up a third column holds the reasons and where to watch,
+              which are a full-width row under the hero below that. */}
+          <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-5 [grid-template-areas:'poster_head'_'ctrl_ctrl'_'body_body'] sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_1fr] sm:gap-x-8 sm:gap-y-3 sm:[grid-template-areas:'poster_head'_'poster_body'_'ctrl_body'] lg:grid-cols-[13rem_minmax(0,1fr)_18rem] lg:[grid-template-areas:'poster_head_side'_'poster_body_side'_'ctrl_body_side'] xl:grid-cols-[13rem_minmax(0,1fr)_22rem] xl:gap-x-10">
             <div className="relative aspect-[2/3] self-start overflow-hidden rounded-art bg-muted ring-1 ring-foreground/10 [grid-area:poster]">
               {posterPath ? (
                 <Image
@@ -392,7 +405,7 @@ function DetailLayout({
                 />
               ) : (
                 <div className="flex h-full items-center justify-center p-3 text-center">
-                  <span className="text-xs text-muted-foreground">{title}</span>
+                  <span className="text-xs text-muted-foreground">{fullTitle}</span>
                 </div>
               )}
             </div>
@@ -402,6 +415,17 @@ function DetailLayout({
             {/* Title block: the Letterboxd hierarchy trick. */}
             <div className="min-w-0 self-end [grid-area:head] sm:self-start sm:pt-10 lg:pt-16">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
+                {series ? (
+                  <>
+                    <Link
+                      href={series.href}
+                      className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30"
+                    >
+                      {series.title}
+                    </Link>
+                    {" · "}
+                  </>
+                ) : null}
                 {title}
               </h1>
               {year != null || certification || out || favorite ? (
@@ -487,7 +511,13 @@ function DetailLayout({
 
               <FactsPreview items={metadata} />
 
-              <TrailerButton title={title} trailerKey={trailerKey} />
+              <TrailerButton title={fullTitle} trailerKey={trailerKey} />
+            </div>
+
+            {/* The margins make up the 40px the sections below keep. */}
+            <div className="col-span-full mt-5 flex min-w-0 flex-col gap-8 empty:hidden sm:mt-7 lg:col-span-1 lg:mt-0 lg:self-start lg:pt-4 lg:[grid-area:side]">
+              {reasons}
+              {watch}
             </div>
           </div>
 
@@ -502,7 +532,6 @@ function DetailLayout({
             </aside>
 
             <div className="min-w-0 flex-1">
-              {watch}
               {extra}
 
               <section className="mb-10">
@@ -570,7 +599,7 @@ function DetailLayout({
 
       {rating ? (
         <RatingDialog
-          title={title}
+          title={fullTitle}
           year={year}
           posterPath={posterPath}
           skipLabel="Skip for now"

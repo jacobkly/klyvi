@@ -5,7 +5,8 @@ import { tmdbImage } from "@/lib/tmdb-image";
 
 /**
  * The cinematic detail header: full-bleed backdrop with a scrim into the page
- * background, overlapping poster slot, and the title block beside it. When
+ * background and a mask over both, since the page behind it is lit by the art
+ * and a flat scrim would end in a line. It has an overlapping poster slot, and the title block beside it. When
  * there is no backdrop the layout closes up quietly (06-copy.md: no copy).
  */
 function BackdropHero({
@@ -18,7 +19,7 @@ function BackdropHero({
   return (
     <div className="relative">
       {backdropPath ? (
-        <div className="absolute inset-x-0 top-0 h-72 overflow-hidden sm:h-96 lg:h-[32rem]">
+        <div className="absolute inset-x-0 top-0 h-72 overflow-hidden [mask-image:linear-gradient(to_bottom,black_50%,transparent)] sm:h-96 lg:h-[32rem]">
           <Image
             src={tmdbImage(backdropPath)}
             alt=""

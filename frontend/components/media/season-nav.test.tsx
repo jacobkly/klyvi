@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { SeasonNav } from "./season-nav";
@@ -6,21 +6,18 @@ import { SeasonNav } from "./season-nav";
 const seasons = [1, 2, 3].map((n) => ({ seasonNumber: n }));
 
 describe("SeasonNav", () => {
-  it("leads back to the series", () => {
-    render(
-      <SeasonNav tmdbId={95396} seriesTitle="Severance" seasons={seasons} current={2} />
+  it("leaves the way back to the shell, and a lone season alone", () => {
+    const { container, rerender } = render(
+      <SeasonNav tmdbId={95396} seasons={seasons} current={2} />
     );
-    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumbs).getByRole("link", { name: "Severance" })).toHaveAttribute(
-      "href",
-      "/tv/95396"
-    );
-    expect(within(crumbs).getByText("Season 2")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    rerender(<SeasonNav tmdbId={95396} seasons={seasons.slice(0, 1)} current={1} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("steps to the seasons either side", () => {
     render(
-      <SeasonNav tmdbId={95396} seriesTitle="Severance" seasons={seasons} current={2} />
+      <SeasonNav tmdbId={95396} seasons={seasons} current={2} />
     );
     expect(screen.getByRole("link", { name: "Previous season, Season 1" })).toHaveAttribute(
       "href",
@@ -34,7 +31,7 @@ describe("SeasonNav", () => {
 
   it("has no previous on the first season", () => {
     render(
-      <SeasonNav tmdbId={95396} seriesTitle="Severance" seasons={seasons} current={1} />
+      <SeasonNav tmdbId={95396} seasons={seasons} current={1} />
     );
     expect(screen.queryByRole("link", { name: /Previous season/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Next season/ })).toBeInTheDocument();
@@ -42,7 +39,7 @@ describe("SeasonNav", () => {
 
   it("has no next on the last season", () => {
     render(
-      <SeasonNav tmdbId={95396} seriesTitle="Severance" seasons={seasons} current={3} />
+      <SeasonNav tmdbId={95396} seasons={seasons} current={3} />
     );
     expect(screen.queryByRole("link", { name: /Next season/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Previous season/ })).toBeInTheDocument();
@@ -50,7 +47,7 @@ describe("SeasonNav", () => {
 
   it("offers every season in a menu", () => {
     render(
-      <SeasonNav tmdbId={95396} seriesTitle="Severance" seasons={seasons} current={2} />
+      <SeasonNav tmdbId={95396} seasons={seasons} current={2} />
     );
     expect(screen.getByRole("button", { name: "Season 2 of 3, pick a season" })).toBeInTheDocument();
   });
