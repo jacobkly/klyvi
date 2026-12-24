@@ -549,6 +549,7 @@ export function PickPanel({
   onNewSet,
   onChangeMood,
   changeLabel = "Change mood",
+  chipSize = "sm",
 }: {
   ref?: PanelRef;
   headerRef?: React.Ref<HTMLElement>;
@@ -577,6 +578,8 @@ export function PickPanel({
   onChangeMood: () => void;
   /** What the way back to step one says. Advanced goes back to filters. */
   changeLabel?: string;
+  /** How big the reason chips are. The landing page leads with them. */
+  chipSize?: "sm" | "lg";
 }) {
   const pick = picks[index];
   const total = picks.length;
@@ -720,7 +723,7 @@ export function PickPanel({
                     <h3 className="text-xs font-medium tracking-[0.12em] uppercase text-muted-foreground">
                       Why this one
                     </h3>
-                    <ReasonChips reasons={pick.reasons} max={4} className="mt-2 @min-[66rem]:mt-3" />
+                    <ReasonChips reasons={pick.reasons} max={4} size={chipSize} className="mt-2 @min-[66rem]:mt-3" />
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">

@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { ImportFlow, SOURCE_HELP } from "./import-flow";
 
@@ -11,6 +11,19 @@ describe("ImportFlow", () => {
     expect(screen.getByLabelText("Choose an export file").getAttribute("accept")).toBe(
       ".csv"
     );
+  });
+
+  it("hands over to onStart instead of uploading when it is given", () => {
+    const onStart = vi.fn();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    render(<ImportFlow onStart={onStart} />);
+    fireEvent.change(screen.getByLabelText("Choose an export file"), {
+      target: { files: [new File(["a"], "ratings.csv", { type: "text/csv" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });
 

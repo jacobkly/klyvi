@@ -119,4 +119,12 @@ describe("ReasonChips", () => {
       screen.getByRole("list", { name: "Why this was picked" })
     ).toBeInTheDocument();
   });
+
+  it("sets the chips larger only when asked", () => {
+    const { rerender } = render(<ReasonChips reasons={reasons.slice(0, 1)} />);
+    const chip = () => screen.getByText("Slow-Burn").parentElement;
+    expect(chip()).toHaveClass("h-5", "text-xs");
+    rerender(<ReasonChips reasons={reasons.slice(0, 1)} size="lg" />);
+    expect(chip()).toHaveClass("h-7", "text-sm");
+  });
 });

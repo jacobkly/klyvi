@@ -20,6 +20,7 @@ function ReasonChips({
   max = 3,
   label = "Why this was picked",
   wrap = false,
+  size = "sm",
   className,
 }: {
   reasons: Reason[];
@@ -29,6 +30,8 @@ function ReasonChips({
   /** Let a long chip run onto a second line instead of cutting it off, for
    *  narrow columns such as a poster's width on a phone. */
   wrap?: boolean;
+  /** `lg` sets the chips at 14px, for a pick that leads the page. */
+  size?: "sm" | "lg";
   className?: string;
 }) {
   // "+N" opens the rest. A tap can't reach a tooltip, so it's a button.
@@ -42,6 +45,7 @@ function ReasonChips({
   const hidden = named.length - shown.length;
   // Once opened, every chip is readable in full.
   const wraps = wrap || open;
+  const large = size === "lg";
 
   return (
     <ul
@@ -55,8 +59,15 @@ function ReasonChips({
             key={`${r.kind}-${r.id}`}
             title={r.kind === "because" ? label : undefined}
             className={cn(
-              "inline-flex min-w-0 max-w-full items-center rounded-full bg-muted px-2 text-xs font-medium text-violet-text",
-              wraps ? "min-h-5 py-0.5 leading-4" : "h-5"
+              "inline-flex min-w-0 max-w-full items-center rounded-full bg-muted font-medium text-violet-text",
+              large ? "px-3 text-sm" : "px-2 text-xs",
+              wraps
+                ? large
+                  ? "min-h-7 py-1 leading-5"
+                  : "min-h-5 py-0.5 leading-4"
+                : large
+                  ? "h-7"
+                  : "h-5"
             )}
           >
             <span className={wraps ? "break-words" : "truncate"}>{label}</span>
@@ -76,7 +87,10 @@ function ReasonChips({
               e.stopPropagation();
               setOpen(true);
             }}
-            className="hit-44 relative inline-flex h-5 items-center rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+            className={cn(
+              "hit-44 relative inline-flex items-center rounded-full bg-muted font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
+              large ? "h-7 px-3 text-sm" : "h-5 px-2 text-xs"
+            )}
           >
             +{hidden}
           </button>

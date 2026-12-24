@@ -62,9 +62,13 @@ function prettySize(bytes: number): string {
 export function ImportFlow({
   onDone,
   onFailed,
+  onStart,
 }: {
   onDone?: (job: ImportJob) => void;
   onFailed?: (job: ImportJob) => void;
+  /** Runs instead of the upload when given. The landing page shows this step
+   *  to people with no account, so there the file never leaves the browser. */
+  onStart?: () => void;
 }) {
   const [source, setSource] = React.useState<ImportSource>("letterboxd");
   const help = SOURCE_HELP[source];
@@ -179,7 +183,7 @@ export function ImportFlow({
           {help.result}
         </p>
         <Button
-          onClick={() => file && start(source, file)}
+          onClick={() => file && (onStart ? onStart() : start(source, file))}
           disabled={!file || running}
         >
           {running ? "Importing" : "Import"}
