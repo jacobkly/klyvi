@@ -42,7 +42,7 @@ function media(id: number): MediaSummary {
     mediaType: "movie",
     tmdbId: id,
     title: `Film ${id}`,
-    posterPath: null,
+    posterPath: `/film-${id}.jpg`,
     year: 2024,
   };
 }

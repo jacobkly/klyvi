@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Check, EyeOff, Plus } from "lucide-react";
 
@@ -23,7 +24,7 @@ export type HeroAction = "save" | "seen" | "dismiss";
  * fades out, so nothing covers the picture.
  *
  * The backdrop is keyed on the pick, so a change fades the new one in over
- * the page colour (FadeImage), which reduced motion cuts to a swap.
+ * its own blurred copy (FadeImage), which reduced motion cuts to a swap.
  */
 export function HomeHero({
   picks,
@@ -55,7 +56,22 @@ export function HomeHero({
       aria-label="Tonight's pick"
       className="relative isolate overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10"
     >
-      <div className="absolute inset-x-0 top-0 -z-10 h-64 sm:h-96 lg:h-full">
+      <div className="absolute inset-x-0 top-0 -z-10 h-64 overflow-hidden bg-muted sm:h-96 lg:h-full">
+        {/* The same art at TMDB's smallest size, blurred. It lands long
+            before the big one, so the card has colour while that loads. Clipped,
+            or the blur would spill a hard edge under the art. */}
+        {art ? (
+          <Image
+            key={`${pick.mediaId}-glow`}
+            src={art}
+            alt=""
+            fill
+            priority
+            sizes="64px"
+            data-testid="hero-glow"
+            className="object-cover object-[center_25%] blur-2xl"
+          />
+        ) : null}
         {art ? (
           <FadeImage
             key={pick.mediaId}

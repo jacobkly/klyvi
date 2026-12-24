@@ -22,7 +22,7 @@ export const MOCK_POOL: PoolEntry[] = [
   { tmdbId: 238, title: "The Godfather", posterPath: "/3bhkrj58Vtu7enYsRolD1fZdja1.jpg", releaseYear: 1972, dimension: "classic" },
   { tmdbId: 634649, title: "Spider-Man: No Way Home", posterPath: "/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg", releaseYear: 2021, dimension: "popcorn" },
   { tmdbId: 155, title: "The Dark Knight", posterPath: "/qJ2tW6WMUDux911r6m7haRef0WH.jpg", releaseYear: 2008, dimension: "modern_crowdpleaser" },
-  { tmdbId: 77, title: "Memento", posterPath: "/fQMSaP88cf1nz4qwuNEEFtazuDM.jpg", releaseYear: 2000, dimension: "auteur" },
+  { tmdbId: 77, title: "Memento", posterPath: "/nzlv62aC0octS5AklAiWpXLX9Z0.jpg", releaseYear: 2000, dimension: "auteur" },
   { tmdbId: 550, title: "Fight Club", posterPath: "/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg", releaseYear: 1999, dimension: "modern_crowdpleaser" },
   { tmdbId: 391713, title: "Lady Bird", posterPath: "/iySFtKLrWvVzXzlFj7x1zalxi5G.jpg", releaseYear: 2017, dimension: "coming_of_age" },
   { tmdbId: 76341, title: "Mad Max: Fury Road", posterPath: "/hA2ple9q4qnwxp3hKVNhroipsir.jpg", releaseYear: 2015, dimension: "genre_action" },

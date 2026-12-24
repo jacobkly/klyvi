@@ -29,7 +29,7 @@ const FIRST_PAGES = 2;
 const LAST_PAGE = 500;
 
 const GRID =
-  "grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8";
+  "grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8";
 
 /**
  * The grid behind a rail's View more, filtered by the page's Filters: the
@@ -114,7 +114,7 @@ export function PagedGrid({
     return (
       <div className={GRID}>
         {Array.from({ length: 24 }).map((_, i) => (
-          <PosterCardSkeleton key={i} variant="compact" />
+          <PosterCardSkeleton key={i} variant="below" />
         ))}
       </div>
     );
@@ -164,11 +164,11 @@ export function PagedGrid({
         data-dim-watched={watched === "dim" ? "" : undefined}
       >
         {items.map((m) => (
-          <PosterCard key={keyOf(m)} media={m} variant="compact" />
+          <PosterCard key={keyOf(m)} media={m} variant="below" />
         ))}
         {loadingMore || (items.length === 0 && !done)
           ? Array.from({ length: PAGE_SIZE / 2 }).map((_, i) => (
-              <PosterCardSkeleton key={`more-${i}`} variant="compact" />
+              <PosterCardSkeleton key={`more-${i}`} variant="below" />
             ))
           : null}
       </div>

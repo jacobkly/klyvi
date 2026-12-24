@@ -21,13 +21,11 @@ import { tmdbImage } from "@/lib/tmdb-image";
  * height. Viewport units cannot collapse.
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  // The pool is only ~20 deep, which leaves short rows at the bottom of a
-  // tall panel. Repeat it so the grid always overflows at every breakpoint.
-  const posters = MOCK_POOL.flatMap((p) => (p.posterPath ? [p.posterPath] : []));
-  const wall = Array.from(
-    { length: 36 },
-    (_, i) => posters[i % posters.length]
-  );
+  // Each poster once. The pool is only 20 deep, so the columns are few and
+  // the tiles large enough that the rows still run past the bottom.
+  const wall = [
+    ...new Set(MOCK_POOL.flatMap((p) => (p.posterPath ? [p.posterPath] : []))),
+  ];
 
   return (
     <div className="relative flex min-h-dvh">
@@ -37,12 +35,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         className="absolute inset-0 overflow-hidden lg:left-1/2"
       >
         <div
-          className="absolute -inset-8 grid grid-cols-4 gap-3 opacity-50 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5"
+          className="absolute -inset-8 grid grid-cols-3 gap-3 opacity-50 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4"
           style={{ transform: "rotate(-4deg) scale(1.12)" }}
         >
-          {wall.map((path, i) => (
+          {wall.map((path) => (
             <div
-              key={i}
+              key={path}
               className="relative aspect-[2/3] overflow-hidden rounded-art"
             >
               <Image

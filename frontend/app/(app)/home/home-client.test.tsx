@@ -155,6 +155,15 @@ describe("HomeClient", () => {
       ).toBeInTheDocument();
     });
 
+    it("puts the art's own colours behind it while it loads", async () => {
+      getFeed.mockResolvedValue([pick({ backdropPath: "/room.jpg" })]);
+      render(<HomeClient />);
+      expect(await screen.findByTestId("hero-glow")).toHaveAttribute(
+        "src",
+        expect.stringContaining("room.jpg")
+      );
+    });
+
     it("shows two reasons before the rest fold into a count", async () => {
       getFeed.mockResolvedValue([
         pick({

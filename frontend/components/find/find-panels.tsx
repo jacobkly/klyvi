@@ -214,7 +214,7 @@ export function MoodPanel({
           What are you in the mood for?
         </StepOneHeader>
         <p className="mt-1 text-sm text-muted-foreground short-phone:hidden">
-          Pick a shape, or do not. Klyvi will find one thing worth your time.
+          Pick a mood, or leave it on Anything for your best matches.
         </p>
 
         <div role="group" aria-label="Mood" className="mt-4 grid grid-cols-2 gap-3 short-phone:gap-2 md:mt-6 md:grid-cols-3">
