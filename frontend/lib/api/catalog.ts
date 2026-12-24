@@ -5,6 +5,7 @@
 
 import type {
   MediaSummary,
+  Person,
   Ranking,
   SimilarTitle,
   WatchProviders,
@@ -13,6 +14,7 @@ import type {
 import { apiFetch } from "./http";
 import {
   mapMovie,
+  mapPerson,
   mapRanking,
   mapSearchResults,
   mapSimilar,
@@ -26,6 +28,7 @@ import type {
   WireCollectionMovie,
   WireFamilyTitle,
   WireMovie,
+  WirePerson,
   WireRanking,
   WireSearchResponse,
   WireSimilar,
@@ -234,4 +237,16 @@ export async function getTvSeason(
     { allow404: true, signal }
   );
   return w ? mapTvSeason(w) : null;
+}
+
+/** A person and their catalog titles. Null when TMDB has no such person. */
+export async function getPerson(
+  id: number,
+  signal?: AbortSignal
+): Promise<Person | null> {
+  const w = await apiFetch<WirePerson | null>(`/v1/people/${id}`, {
+    allow404: true,
+    signal,
+  });
+  return w ? mapPerson(w) : null;
 }

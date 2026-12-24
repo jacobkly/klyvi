@@ -35,7 +35,20 @@ describe("CastRail", () => {
     await userEvent.click(screen.getByRole("button", { name: "See all" }));
     const list = await screen.findByRole("dialog", { name: "Cast 20" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(20);
-    expect(within(list).getByText("Part 20")).toBeInTheDocument();
+    expect(
+      within(list).getByRole("link", { name: "Actor 20, as Part 20" })
+    ).toHaveAttribute("href", "/person/20");
+  });
+
+  it("makes each person one link, named with their part when there is one", () => {
+    const [a, b] = cast(2);
+    render(<CastRail cast={[a, { ...b, character: null }]} />);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Actor 1, as Part 1" })).toHaveAttribute(
+      "href",
+      "/person/1"
+    );
+    expect(screen.getByRole("link", { name: "Actor 2" })).toBeInTheDocument();
   });
 
   it("offers no See all when the rail holds everyone", () => {
@@ -56,6 +69,9 @@ describe("CrewList", () => {
   it("lists each person with their jobs, six before See all", async () => {
     render(<CrewList crew={crew(8)} />);
     expect(screen.getAllByText("Director, Producer")).toHaveLength(6);
+    expect(
+      screen.getByRole("link", { name: "Maker 1, Director, Producer" })
+    ).toHaveAttribute("href", "/person/1");
 
     await userEvent.click(screen.getByRole("button", { name: "See all" }));
     const list = await screen.findByRole("dialog", { name: "Crew 8" });

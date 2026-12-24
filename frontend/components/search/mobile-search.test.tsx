@@ -28,7 +28,7 @@ function results() {
 }
 
 function field() {
-  return screen.getByRole("searchbox", { name: "Search films and series" });
+  return screen.getByRole("searchbox", { name: "Search films, series and people" });
 }
 
 describe("MobileSearch", () => {
@@ -74,7 +74,7 @@ describe("MobileSearch", () => {
   it("opens with the field focused and a hint before any search", async () => {
     render(<MobileSearch open onOpenChange={() => {}} />);
     await waitFor(() => expect(field()).toHaveFocus());
-    expect(screen.getByText(/Search for a film or a series/)).toBeInTheDocument();
+    expect(screen.getByText(/Find a title or a person/)).toBeInTheDocument();
   });
 
   it("lists films and series as 44px rows linking to their pages", async () => {
@@ -92,6 +92,31 @@ describe("MobileSearch", () => {
       "href",
       "/explore?q=in"
     );
+  });
+
+  it("links people, first when the search is their name", async () => {
+    search.mockResolvedValue({
+      ...results(),
+      people: [
+        { tmdbId: 525, name: "Christopher Nolan", profilePath: null, knownFor: ["Inception"] },
+      ],
+    });
+    render(<MobileSearch open onOpenChange={() => {}} />);
+    fireEvent.change(field(), { target: { value: "Christopher Nolan" } });
+    const hrefs = () =>
+      within(screen.getByRole("list", { name: "Results" }))
+        .getAllByRole("link")
+        .map((l) => l.getAttribute("href"));
+    await screen.findByRole("list", { name: "Results" });
+    expect(hrefs()).toEqual(["/person/525", "/movie/27205", "/tv/95396"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /People/ }));
+    expect(hrefs()).toEqual(["/person/525"]);
+
+    fireEvent.change(field(), { target: { value: "nolan" } });
+    await screen.findByRole("list", { name: "Results" });
+    fireEvent.click(screen.getByRole("button", { name: /All/ }));
+    expect(hrefs()).toEqual(["/movie/27205", "/tv/95396", "/person/525"]);
   });
 
   it("says so when nothing matches", async () => {

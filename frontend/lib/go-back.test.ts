@@ -20,8 +20,8 @@ import {
 } from "./go-back";
 
 describe("isDetailPath", () => {
-  it("is films, shows and seasons", () => {
-    for (const p of ["/movie/1", "/tv/2", "/tv/2/season/3"]) {
+  it("is films, shows, seasons and people", () => {
+    for (const p of ["/movie/1", "/tv/2", "/tv/2/season/3", "/person/4"]) {
       expect(isDetailPath(p)).toBe(true);
     }
     for (const p of ["/home", "/explore/browse/popular", "/movie", "/tvs/1"]) {

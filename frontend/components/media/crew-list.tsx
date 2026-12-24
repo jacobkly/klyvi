@@ -13,7 +13,11 @@ const SHOWN = 6;
 /** The crew by person: each one once, with every job they had. */
 export function CrewList({ crew }: { crew: CrewMember[] }) {
   const [open, setOpen] = React.useState(false);
-  const people = crew.map((c) => ({ ...c, detail: c.jobs.join(", ") }));
+  const people = crew.map((c) => ({
+    ...c,
+    detail: c.jobs.join(", "),
+    label: [c.name, ...c.jobs].join(", "),
+  }));
 
   return (
     <section className="mb-10">
@@ -26,10 +30,16 @@ export function CrewList({ crew }: { crew: CrewMember[] }) {
         }
         className="mb-4"
       />
-      <ul className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="-mx-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
         {people.slice(0, SHOWN).map((p) => (
           <li key={p.id}>
-            <PersonRow name={p.name} photo={p.profilePath} detail={p.detail} />
+            <PersonRow
+              id={p.id}
+              name={p.name}
+              photo={p.profilePath}
+              detail={p.detail}
+              label={p.label}
+            />
           </li>
         ))}
       </ul>

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getFamily, getListPage, getMovieCollection, getRankings } from "./catalog";
+import {
+  getFamily,
+  getListPage,
+  getMovieCollection,
+  getPerson,
+  getRankings,
+} from "./catalog";
 import { apiFetch } from "./http";
 import type { WireCollectionMovie, WireFamilyTitle } from "./wire";
 
@@ -149,5 +155,63 @@ describe("getRankings", () => {
     expect(fetchMock).toHaveBeenLastCalledWith("/v1/rankings/tv?anime=false", {
       signal: undefined,
     });
+  });
+});
+
+describe("getPerson", () => {
+  beforeEach(() => fetchMock.mockReset());
+
+  it("maps the person and their titles, with blanks as null", async () => {
+    fetchMock.mockResolvedValue({
+      id: 525,
+      name: "Christopher Nolan",
+      known_for_department: "Directing",
+      biography: "  ",
+      profile_path: "",
+      title_count: 230,
+      titles: [
+        {
+          media_type: "movie",
+          tmdb_id: 27205,
+          title: "Inception",
+          year: 2010,
+          poster_path: "/i.jpg",
+          popularity: 80,
+          roles: ["Director", "Writer"],
+        },
+        {
+          media_type: "tv",
+          tmdb_id: 9,
+          title: "A Talk Show",
+          year: null,
+          poster_path: "",
+          popularity: 1,
+          roles: null,
+        },
+      ],
+    });
+    const p = await getPerson(525);
+    expect(fetchMock).toHaveBeenLastCalledWith("/v1/people/525", {
+      allow404: true,
+      signal: undefined,
+    });
+    expect(p).toMatchObject({
+      name: "Christopher Nolan",
+      knownFor: "Directing",
+      biography: null,
+      profilePath: null,
+      titleCount: 230,
+    });
+    expect(p?.titles[0]).toMatchObject({
+      mediaType: "movie",
+      tmdbId: 27205,
+      roles: ["Director", "Writer"],
+    });
+    expect(p?.titles[1]).toMatchObject({ mediaType: "tv", posterPath: null, year: null, roles: [] });
+  });
+
+  it("is null for someone TMDB does not know", async () => {
+    fetchMock.mockResolvedValue(null);
+    expect(await getPerson(999999999)).toBeNull();
   });
 });

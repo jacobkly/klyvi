@@ -322,8 +322,28 @@ export type Interaction = {
   createdAt: string;
 };
 
-/** A person from search results. Not a MediaSummary: people have no year,
- *  no tracking, and no detail page yet. */
+/** One title on a person's page, with what they did on it. */
+export type PersonTitle = MediaSummary & {
+  mediaType: "movie" | "tv";
+  popularity: number;
+  roles: string[];
+};
+
+/** A person's page: who they are, and their titles in the catalog. */
+export type Person = {
+  id: number;
+  name: string;
+  /** TMDB's department: Acting, Directing, Writing and so on. */
+  knownFor: string | null;
+  biography: string | null;
+  profilePath: string | null;
+  /** The most popular first, 200 at most. */
+  titles: PersonTitle[];
+  titleCount: number;
+};
+
+/** A person from search results. Not a MediaSummary: people have no year
+ *  and no tracking. */
 export type PersonResult = {
   tmdbId: number;
   name: string;

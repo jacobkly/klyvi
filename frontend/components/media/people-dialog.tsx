@@ -12,6 +12,8 @@ export type ListedPerson = {
   profilePath: string | null;
   /** The part they play, or their jobs. */
   detail: string | null;
+  /** What a screen reader hears: "Tom Hardy, as Eames". */
+  label: string;
 };
 
 /** Everyone in a title's cast or crew, as rows, behind "See all". */
@@ -36,8 +38,14 @@ export function PeopleDialog({
       </DialogTitle>
       <ul className="-mx-2 flex flex-col gap-1 md:max-h-[60dvh] md:overflow-y-auto md:overscroll-contain">
         {people.map((p) => (
-          <li key={p.id} className="px-2 py-1">
-            <PersonRow name={p.name} photo={p.profilePath} detail={p.detail} />
+          <li key={p.id}>
+            <PersonRow
+              id={p.id}
+              name={p.name}
+              photo={p.profilePath}
+              detail={p.detail}
+              label={p.label}
+            />
           </li>
         ))}
       </ul>

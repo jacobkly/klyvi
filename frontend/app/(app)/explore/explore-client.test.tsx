@@ -129,8 +129,34 @@ describe("ExploreClient search", () => {
   it("has a short placeholder that fits a phone, and a full name", () => {
     render(<ExploreClient />);
     const box = screen.getByRole("textbox", { name: "Search films, TV, and people" });
-    expect(box).toHaveAttribute("placeholder", "Search titles");
-    expect(screen.getByText("Find a title by name, or browse the catalog.")).toBeInTheDocument();
+    expect(box).toHaveAttribute("placeholder", "Titles and people");
+    expect(screen.getByText("Find a title or a person, or browse the catalog.")).toBeInTheDocument();
+  });
+
+  it("links people, and puts them first when the search is their name", async () => {
+    search.mockResolvedValue({
+      ...results("Nolan: A Documentary"),
+      people: [
+        { tmdbId: 525, name: "Christopher Nolan", profilePath: null, knownFor: ["Inception"] },
+      ],
+    });
+    render(<ExploreClient />);
+    const box = screen.getByRole("textbox", { name: "Search films, TV, and people" });
+    await userEvent.type(box, "christopher nolan");
+
+    const person = await screen.findByRole("link", { name: /Christopher Nolan/ });
+    expect(person).toHaveAttribute("href", "/person/525");
+    const headings = () =>
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((h) => h.textContent)
+        .filter((t) => t === "Films" || t === "People");
+    expect(headings()).toEqual(["People", "Films"]);
+
+    await userEvent.clear(box);
+    await userEvent.type(box, "nolan");
+    await screen.findByRole("link", { name: /Christopher Nolan/ });
+    await waitFor(() => expect(headings()).toEqual(["Films", "People"]));
   });
 
   it("recovers from a failed search with Try again", async () => {

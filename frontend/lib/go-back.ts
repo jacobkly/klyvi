@@ -18,9 +18,9 @@ function isUnder(path: string, base: string) {
   return path === base || path.startsWith(base + "/");
 }
 
-/** A film's, show's or season's page. */
+/** A film's, show's, season's or person's page. */
 export function isDetailPath(pathname: string): boolean {
-  return /^\/(movie|tv)\/[^/]+/.test(pathname);
+  return /^\/(movie|tv|person)\/[^/]+/.test(pathname);
 }
 
 /** A page a tab opens onto, such as a rail's View more or a top list.

@@ -17,7 +17,7 @@ import { useWatched } from "@/components/klyvi/watched-provider";
 import { MediaRail } from "@/components/klyvi/media-rail";
 import { SectionHeader } from "@/components/klyvi/section-header";
 import { RankingList } from "@/components/explore/ranking-list";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonRow } from "@/components/klyvi/person-row";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PREFS,
@@ -48,6 +48,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getMovieList, getTvList, type AnimeOption } from "@/lib/api/catalog";
 import { search as apiSearch } from "@/lib/api/search";
+import { namesPerson } from "@/lib/names-person";
 import type { SearchResults } from "@/lib/api/map";
 import type { MediaSummary, PersonResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -240,12 +241,16 @@ export function ExploreClient({
           : view.people.length
     : 0;
 
+  const personFirst = view != null && namesPerson(q, view.people);
+  const people = view ? (
+    <PeopleGrid heading={tab === "all" ? "People" : null} people={view.people} />
+  ) : null;
 
   return (
     <main className="mx-auto w-full max-w-[1400px] px-4 py-8 md:px-6">
       <h1 className="text-3xl font-semibold tracking-tight">Explore</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Find a title by name, or browse the catalog.
+        Find a title or a person, or browse the catalog.
       </p>
 
       {/* Search field: prominent, since this is the only search surface. */}
@@ -260,7 +265,7 @@ export function ExploreClient({
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search titles"
+            placeholder="Titles and people"
             aria-label="Search films, TV, and people"
             className="h-11 pr-11 pl-10 text-base max-lg:rounded-full"
           />
@@ -406,6 +411,10 @@ export function ExploreClient({
                 {visibleCount} {visibleCount === 1 ? "result" : "results"}
               </p>
 
+              {/* A search for someone by their full name wants them, not the
+                  documentaries about them. */}
+              {tab === "all" && personFirst ? people : null}
+
               {(tab === "all" || tab === "movie") && view.movies.length > 0 ? (
                 <ResultGrid
                   heading={tab === "all" ? "Films" : null}
@@ -420,13 +429,10 @@ export function ExploreClient({
                 />
               ) : null}
 
-              {(tab === "all" || tab === "person") &&
-              view.people.length > 0 ? (
-                <PeopleGrid
-                  heading={tab === "all" ? "People" : null}
-                  people={view.people}
-                />
-              ) : null}
+              {(tab === "person" || (tab === "all" && !personFirst)) &&
+              view.people.length > 0
+                ? people
+                : null}
             </>
           ) : null}
         </div>
@@ -773,10 +779,7 @@ function ResultGrid({
   );
 }
 
-/**
- * People render as a quiet list, not poster cards: there is no person detail
- * page yet, so these rows are informational rather than navigational.
- */
+/** People as rows, each a link to their page and its titles. */
 function PeopleGrid({
   heading,
   people,
@@ -795,29 +798,15 @@ function PeopleGrid({
         {people.map((p) => (
           <li
             key={p.tmdbId}
-            className="flex items-center gap-3 rounded-lg bg-card px-3 py-2.5 ring-1 ring-foreground/10"
+            className="rounded-lg bg-card ring-1 ring-foreground/10"
           >
-            <Avatar className="size-10">
-              {p.profilePath ? (
-                <AvatarImage
-                  src={`https://image.tmdb.org/t/p/w185${p.profilePath}`}
-                  alt=""
-                />
-              ) : null}
-              <AvatarFallback className="text-xs">
-                {p.name.charAt(0)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">
-                {p.name}
-              </p>
-              {p.knownFor.length > 0 ? (
-                <p className="truncate text-xs text-muted-foreground">
-                  {p.knownFor.slice(0, 3).join(", ")}
-                </p>
-              ) : null}
-            </div>
+            <PersonRow
+              id={p.tmdbId}
+              name={p.name}
+              photo={p.profilePath}
+              detail={p.knownFor.slice(0, 3).join(", ") || null}
+              className="px-3"
+            />
           </li>
         ))}
       </ul>

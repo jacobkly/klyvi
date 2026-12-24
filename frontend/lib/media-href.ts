@@ -17,3 +17,8 @@ export function mediaHref(
       return `/movie/${media.tmdbId}`;
   }
 }
+
+/** A person's page, by their TMDB id. */
+export function personHref(id: number): string {
+  return `/person/${id}`;
+}

@@ -415,6 +415,31 @@ export type WirePoolEntry = {
   dimension: string;
 };
 
+// ---------- people ----------
+
+export type WirePersonTitle = {
+  media_type: "movie" | "tv";
+  tmdb_id: number;
+  title: string;
+  year: number | null;
+  poster_path: string | null;
+  popularity: number;
+  /** Characters, then crew jobs. Empty for an unnamed part. */
+  roles: string[] | null;
+};
+
+/** GET /v1/people/{id}. */
+export type WirePerson = {
+  id: number;
+  name: string;
+  known_for_department: string | null;
+  biography: string | null;
+  profile_path: string | null;
+  /** All their catalog titles. `titles` stops at the 200 most popular. */
+  title_count: number;
+  titles: WirePersonTitle[] | null;
+};
+
 // ---------- TMDB search passthrough ----------
 
 export type WireSearchResult = {

@@ -85,6 +85,7 @@ function PosterCard({
   current = false,
   kind,
   label,
+  note,
   eager = false,
   sizes = "(max-width: 640px) 38vw, (max-width: 1024px) 24vw, 180px",
   className,
@@ -106,6 +107,8 @@ function PosterCard({
   /** The visible name in place of title and season, where the page already
    *  names the show ("Season 2" on the series page). */
   label?: string;
+  /** A line under the year (below only): the part a person played. */
+  note?: string;
   /** In the first screen: load now, ahead of the lazy ones below. */
   eager?: boolean;
   /** The slot's width for the srcset. The default fits rails and grids:
@@ -261,6 +264,11 @@ function PosterCard({
                   </span>
                 ) : null}
               </div>
+            ) : null}
+            {note ? (
+              <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
+                {note}
+              </p>
             ) : null}
           </div>
         ) : null}

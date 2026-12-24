@@ -2,16 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Clock, Film, Search, TrendingUp, Tv, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Clock, Film, Search, TrendingUp, Tv, User, X } from "lucide-react";
 
+import { PersonPhoto } from "@/components/klyvi/person-photo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMovieList } from "@/lib/api/catalog";
 import type { SearchResults } from "@/lib/api/map";
 import { search } from "@/lib/api/search";
-import type { MediaSummary } from "@/lib/types";
-import { mediaHref } from "@/lib/media-href";
+import type { MediaSummary, PersonResult } from "@/lib/types";
+import { mediaHref, personHref } from "@/lib/media-href";
+import { namesPerson } from "@/lib/names-person";
 import { cn } from "@/lib/utils";
 
 const RECENTS_KEY = "klyvi:recent-searches";
@@ -44,25 +46,45 @@ type State =
   | { kind: "error" }
   | { kind: "ready"; results: SearchResults };
 
+type Row = { kind: "title"; m: MediaSummary } | { kind: "person"; p: PersonResult };
+
 /**
- * Films and series in one list. The API splits them into buckets, so they
- * are woven back together, keeping each bucket in TMDB's ranked order.
+ * Films, series and people in one list. The API splits them into buckets, so
+ * they are woven back together, keeping each bucket in TMDB's ranked order.
+ * Someone searched for by their full name leads.
  */
-function rows(results: SearchResults) {
-  const out: SearchResults["movies"] = [];
-  const { movies, tv } = results;
-  for (let i = 0; i < Math.max(movies.length, tv.length); i++) {
-    if (movies[i]) out.push(movies[i]);
-    if (tv[i]) out.push(tv[i]);
+function rows(results: SearchResults, q: string): Row[] {
+  const out: Row[] = [];
+  const { movies, tv, people } = results;
+  const led = namesPerson(q, people) ? 1 : 0;
+  if (led) out.push({ kind: "person", p: people[0] });
+  for (let i = 0; i < Math.max(movies.length, tv.length, people.length - led); i++) {
+    if (movies[i]) out.push({ kind: "title", m: movies[i] });
+    if (tv[i]) out.push({ kind: "title", m: tv[i] });
+    if (people[i + led]) out.push({ kind: "person", p: people[i + led] });
   }
   return out.slice(0, MAX_ROWS);
 }
 
-type Kind = "all" | "movie" | "tv";
+/** Which chip a row is under. */
+function kindOf(r: Row): string {
+  return r.kind === "person" ? "person" : r.m.mediaType;
+}
+
+function keyOf(r: Row): string {
+  return `${kindOf(r)}-${r.kind === "person" ? r.p.tmdbId : r.m.tmdbId}`;
+}
+
+function hrefOf(r: Row): string {
+  return r.kind === "person" ? personHref(r.p.tmdbId) : mediaHref(r.m);
+}
+
+type Kind = "all" | "movie" | "tv" | "person";
 const KINDS: { id: Kind; label: string }[] = [
   { id: "all", label: "All" },
   { id: "movie", label: "Films" },
   { id: "tv", label: "Series" },
+  { id: "person", label: "People" },
 ];
 
 const CHIP =
@@ -98,6 +120,16 @@ function KindLine({ m }: { m: { mediaType: string; year: number | null } }) {
   );
 }
 
+/** Their films, or just that they are a person. */
+function PersonLine({ p }: { p: PersonResult }) {
+  return (
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <User aria-hidden="true" className="size-3 shrink-0" />
+      <span className="truncate">{p.knownFor.slice(0, 2).join(", ") || "Person"}</span>
+    </p>
+  );
+}
+
 /**
  * Where the sheet starts and ends: cut down to the top bar's Search pill, past
  * the 44px button and gap beside it. Opaque and still, so the pill seems to
@@ -114,7 +146,7 @@ const ROW =
  * focused and the keyboard up. It grows out of the top bar's Search pill and
  * closes back into it, with its own field where the pill was. Before you type: recent searches as chips
  * and what is trending. After: the best match as a large card, the rest as
- * poster, title and year, narrowed to films or series with one tap. It uses Explore's search call, and "See all in
+ * poster, title and year, narrowed to films, series or people with one tap. It uses Explore's search call, and "See all in
  * Explore" hands the query over for filters and the full grid. Desktop keeps
  * Ctrl+K and the top bar going straight to Explore.
  */
@@ -186,15 +218,16 @@ export function MobileSearch({
     onOpenChange(false);
   };
 
-  const all = state.kind === "ready" ? rows(state.results) : [];
+  const all = state.kind === "ready" ? rows(state.results, q) : [];
   const counts = {
     all: all.length,
-    movie: all.filter((m) => m.mediaType === "movie").length,
-    tv: all.filter((m) => m.mediaType === "tv").length,
+    movie: all.filter((r) => kindOf(r) === "movie").length,
+    tv: all.filter((r) => kindOf(r) === "tv").length,
+    person: all.filter((r) => kindOf(r) === "person").length,
   };
   // A filter with nothing under it (after a new search) falls back to All.
   const shown: Kind = counts[kind] > 0 ? kind : "all";
-  const found = shown === "all" ? all : all.filter((m) => m.mediaType === shown);
+  const found = shown === "all" ? all : all.filter((r) => kindOf(r) === shown);
   const [top, ...rest] = found;
 
   return (
@@ -228,8 +261,8 @@ export function MobileSearch({
               type="search"
               autoFocus
               enterKeyHint="search"
-              aria-label="Search films and series"
-              placeholder="Films and series"
+              aria-label="Search films, series and people"
+              placeholder="Titles and people"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -288,7 +321,7 @@ export function MobileSearch({
               </section>
             ) : (
               <p className="px-2 pt-4 pb-2 text-center text-sm text-muted-foreground">
-                Search for a film or a series by its title.
+                Find a title or a person.
               </p>
             )}
             {trending && trending.length > 0 ? (
@@ -343,7 +376,7 @@ export function MobileSearch({
           ) : null}
 
           {state.kind === "ready" && all.length > 0 ? (
-            <div role="group" aria-label="Show" className="mb-3 flex gap-2 px-2">
+            <div role="group" aria-label="Show" className="mb-3 flex flex-wrap gap-2 px-2">
               {KINDS.map((k) => (
                 <button
                   key={k.id}
@@ -375,34 +408,60 @@ export function MobileSearch({
           {found.length > 0 ? (
             <>
               <ul aria-label="Results">
-                <li key={`${top.mediaType}-${top.tmdbId}`} className="mb-2">
+                <li key={keyOf(top)} className="mb-2">
                   <Link
-                    href={mediaHref(top)}
+                    href={hrefOf(top)}
+                    prefetch={top.kind === "person" ? false : undefined}
                     onClick={close}
                     className={`${ROW} bg-card p-3 ring-1 ring-foreground/10`}
                   >
-                    <Poster path={top.posterPath} className="h-24 w-16" />
+                    {top.kind === "person" ? (
+                      <PersonPhoto
+                        name={top.p.name}
+                        path={top.p.profilePath}
+                        size="row"
+                        className="size-16 text-xl"
+                      />
+                    ) : (
+                      <Poster path={top.m.posterPath} className="h-24 w-16" />
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium tracking-[0.12em] text-violet-text uppercase">
                         Top result
                       </p>
                       <p className="mt-1 line-clamp-2 text-base font-semibold text-foreground">
-                        {top.title}
+                        {top.kind === "person" ? top.p.name : top.m.title}
                       </p>
                       <div className="mt-1">
-                        <KindLine m={top} />
+                        {top.kind === "person" ? <PersonLine p={top.p} /> : <KindLine m={top.m} />}
                       </div>
                     </div>
                     <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
                   </Link>
                 </li>
-                {rest.map((m) => (
-                  <li key={`${m.mediaType}-${m.tmdbId}`}>
-                    <Link href={mediaHref(m)} className={ROW} onClick={close}>
-                      <Poster path={m.posterPath} className="h-15 w-10" />
+                {rest.map((r) => (
+                  <li key={keyOf(r)}>
+                    <Link
+                      href={hrefOf(r)}
+                      prefetch={r.kind === "person" ? false : undefined}
+                      className={ROW}
+                      onClick={close}
+                    >
+                      {r.kind === "person" ? (
+                        <PersonPhoto
+                          name={r.p.name}
+                          path={r.p.profilePath}
+                          size="row"
+                          className="size-10"
+                        />
+                      ) : (
+                        <Poster path={r.m.posterPath} className="h-15 w-10" />
+                      )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground">{m.title}</p>
-                        <KindLine m={m} />
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {r.kind === "person" ? r.p.name : r.m.title}
+                        </p>
+                        {r.kind === "person" ? <PersonLine p={r.p} /> : <KindLine m={r.m} />}
                       </div>
                     </Link>
                   </li>

@@ -25,6 +25,7 @@ import type {
   LibraryEntry,
   MediaSummary,
   NotificationPage,
+  Person,
   PersonResult,
   Ranking,
   Watched,
@@ -46,6 +47,7 @@ import type {
   WireMovie,
   WireNotification,
   WireNotificationPage,
+  WirePerson,
   WirePoolEntry,
   WireRanking,
   WireScored,
@@ -681,4 +683,26 @@ export function mapSearchResults(
     }
   }
   return out;
+}
+
+export function mapPerson(w: WirePerson): Person {
+  const titles = (w.titles ?? []).map((t) => ({
+    mediaId: 0,
+    mediaType: t.media_type,
+    tmdbId: t.tmdb_id,
+    title: t.title,
+    posterPath: orNull(t.poster_path),
+    year: t.year,
+    popularity: t.popularity,
+    roles: t.roles ?? [],
+  }));
+  return {
+    id: w.id,
+    name: w.name,
+    knownFor: orNull(w.known_for_department),
+    biography: orNull(w.biography?.trim()),
+    profilePath: orNull(w.profile_path),
+    titles,
+    titleCount: Math.max(w.title_count, titles.length),
+  };
 }
