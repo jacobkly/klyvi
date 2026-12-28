@@ -10,7 +10,7 @@ export default function LandingIndexPage() {
   return (
     <main className="mx-auto w-full max-w-(--page-landing) px-4 py-16">
       <h1 className="text-2xl font-semibold tracking-tight">Three landing directions</h1>
-      <p className="mt-2 text-muted-foreground">The same words in all three. The foot of each page links to the others.</p>
+      <p className="mt-2 text-muted-foreground">The same words in all three. The switch at the bottom of each page moves between them.</p>
       <ul className="mt-8 divide-y divide-border border-y border-border">
         {DIRECTIONS.map(([href, name, line]) => (
           <li key={href}>

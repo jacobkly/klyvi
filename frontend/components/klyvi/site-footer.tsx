@@ -67,8 +67,8 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
     <footer className="border-t border-border">
       <div
         className={cn(
-          "mx-auto w-full px-4 py-10 md:px-6",
-          wide ? "max-w-[1400px] max-md:py-6" : "max-w-(--page-landing)"
+          "mx-auto w-full px-4 py-10",
+          wide ? "max-w-[1400px] max-md:py-6 md:px-6" : "max-w-(--page-landing)"
         )}
       >
         <div className="flex flex-wrap justify-between gap-x-12 gap-y-8">
