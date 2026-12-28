@@ -113,7 +113,7 @@ function MobileTopBar({
           aria-label="Klyvi, home"
           className={cn(FLOATING, "flex size-11 shrink-0 items-center justify-center")}
         >
-          <KlyviMark />
+          <KlyviMark className="size-6" />
         </Link>
       )}
       <button

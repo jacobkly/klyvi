@@ -17,6 +17,6 @@ describe("KlyviMark", () => {
     const svg = container.querySelector("svg")!;
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveClass("size-8");
-    expect(svg).not.toHaveClass("size-7");
+    expect(svg).not.toHaveClass("size-5.5");
   });
 });

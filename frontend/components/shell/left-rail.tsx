@@ -123,7 +123,7 @@ function LeftRail({ onOpenSearch }: { onOpenSearch: () => void }) {
           aria-label="Klyvi, home"
           className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         >
-          <KlyviMark className="size-8" />
+          <KlyviMark className="size-7" />
         </Link>
 
         <div className="flex flex-col items-center gap-2">
