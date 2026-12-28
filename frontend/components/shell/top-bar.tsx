@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 
 import { useSession } from "@/components/auth/auth-provider";
+import { KlyviMark } from "@/components/klyvi/klyvi-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PRIMARY_NAV, SIGNED_OUT_NAV, isActive } from "@/lib/nav";
 import { modifierLabel, useIsMac } from "@/lib/platform";
@@ -43,8 +44,9 @@ function TopBar({
       <div className="mx-auto flex h-full max-w-[1400px] items-center gap-6 px-6">
         <Link
           href={signedOut ? "/" : "/home"}
-          className="rounded-full text-[15px] font-semibold tracking-tight text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+          className="inline-flex items-center gap-2 rounded-full text-[15px] font-semibold tracking-tight text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         >
+          <KlyviMark />
           Klyvi
         </Link>
 

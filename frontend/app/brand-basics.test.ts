@@ -119,8 +119,8 @@ describe("the web manifest", () => {
     expect(m.theme_color).toBe("#09090b");
   });
 
-  // #117: the plain icon's rounded corners and full-size K get cropped by a
-  // launcher's mask. The maskable one is full bleed with the K in the safe zone.
+  // #117: the plain icon's rounded corners and full-size mark get cropped by a
+  // launcher's mask. The maskable one is full bleed with the mark in the safe zone.
   it("has its own padded maskable icon", () => {
     const maskable = (manifest().icons ?? []).filter(
       (i) => i.purpose === "maskable"
@@ -177,6 +177,12 @@ describe("the brand files", () => {
     const svg = readFileSync(join(root, "app/icon.svg"), "utf8");
     expect(svg).toContain("<svg");
     expect(svg).toContain("<path");
+  });
+
+  // A file can't read the accent the user picked, so it carries the default.
+  it("draws the tab icon on the default violet", () => {
+    const svg = readFileSync(join(root, "app/icon.svg"), "utf8");
+    expect(svg).toContain('fill="#7008e7"');
   });
 
   it("no longer ships the create-next-app favicon", () => {

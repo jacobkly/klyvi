@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Compass, House, Library, Search, Sparkles, type LucideIcon } from "lucide-react";
 
+import { KlyviMark } from "@/components/klyvi/klyvi-mark";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -123,7 +123,7 @@ function LeftRail({ onOpenSearch }: { onOpenSearch: () => void }) {
           aria-label="Klyvi, home"
           className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         >
-          <Image src="/icon-192.png" alt="" width={32} height={32} className="size-8 rounded-full" />
+          <KlyviMark className="size-8" />
         </Link>
 
         <div className="flex flex-col items-center gap-2">

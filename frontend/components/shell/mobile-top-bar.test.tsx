@@ -37,6 +37,7 @@ describe("MobileTopBar", () => {
     const mark = screen.getByRole("link", { name: "Klyvi, home" });
     expect(mark).toHaveAttribute("href", "/home");
     expect(mark.className).toContain("size-11");
+    expect(mark.querySelector("[data-slot=klyvi-mark]")).toBeInTheDocument();
     unmount();
     session.user = null;
     render(<MobileTopBar />);

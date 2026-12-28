@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { useSession } from "@/components/auth/auth-provider";
+import { KlyviMark } from "@/components/klyvi/klyvi-mark";
 import { cn } from "@/lib/utils";
 
 type Column = { heading: string; links: [string, string][] };
@@ -72,7 +73,10 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
       >
         <div className="flex flex-wrap justify-between gap-x-12 gap-y-8">
           <div className={cn("max-w-xs", wide && "max-md:hidden")}>
-            <p className="text-[15px] font-semibold tracking-tight">Klyvi</p>
+            <p className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+              <KlyviMark />
+              Klyvi
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">
               Find what to watch right now.
             </p>

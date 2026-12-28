@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { KlyviMark } from "@/components/klyvi/klyvi-mark";
 import { MOCK_POOL } from "@/lib/mock-onboarding";
 import { tmdbImage } from "@/lib/tmdb-image";
 
@@ -67,8 +68,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       {/* #103: the way back to the site, where the app bar keeps it. */}
       <Link
         href="/"
-        className="absolute top-4 left-6 z-10 inline-flex min-h-11 items-center rounded-full text-[15px] font-semibold tracking-tight text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:left-10"
+        className="absolute top-4 left-6 z-10 inline-flex min-h-11 items-center gap-2 rounded-full text-[15px] font-semibold tracking-tight text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:left-10"
       >
+        <KlyviMark />
         Klyvi
       </Link>
 

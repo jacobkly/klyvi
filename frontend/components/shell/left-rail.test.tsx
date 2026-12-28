@@ -47,6 +47,8 @@ describe("LeftRail", () => {
     for (const name of ["Klyvi, home", "Home", "Explore", "Library"]) {
       expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
     }
+    const home = within(nav).getByRole("link", { name: "Klyvi, home" });
+    expect(home.querySelector("[data-slot=klyvi-mark]")).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Find next" })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Your account" })).toBeInTheDocument();

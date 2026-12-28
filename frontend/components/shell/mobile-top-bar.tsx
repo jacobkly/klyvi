@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 import { ArrowLeft, Search } from "lucide-react";
 
 import { useSession } from "@/components/auth/auth-provider";
+import { KlyviMark } from "@/components/klyvi/klyvi-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -113,7 +113,7 @@ function MobileTopBar({
           aria-label="Klyvi, home"
           className={cn(FLOATING, "flex size-11 shrink-0 items-center justify-center")}
         >
-          <Image src="/icon-192.png" alt="" width={32} height={32} className="size-8 rounded-full" />
+          <KlyviMark />
         </Link>
       )}
       <button
