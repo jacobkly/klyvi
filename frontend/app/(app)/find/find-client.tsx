@@ -290,6 +290,22 @@ export function FindClient({
     }
   }
 
+  /** The next picks from the same feed. The feed keeps its order until the
+   *  user rates or hides something, so asking again would show the same set.
+   *  Once it runs out, a fresh one starts over from the top. */
+  function newSet() {
+    if (phase.kind !== "ready" || phase.reserve.length === 0) {
+      void fetchPicks();
+      return;
+    }
+    const picks = phase.reserve.slice(0, phase.size);
+    setDir(1);
+    setPhase({ ...phase, picks, index: 0, reserve: phase.reserve.slice(phase.size) });
+    setDepartures((n) => n + 1);
+    panelRef.current?.focus({ preventScroll: true });
+    sawPick(picks[0]);
+  }
+
   /** Back to the moods. The page's picks are a history step, so it is Back. */
   function changeMood() {
     if (!embedded && window.history.state?.findStage === "picks") {
@@ -588,7 +604,7 @@ export function FindClient({
           onMore={() => openedDetail(pick)}
           onSeen={() => act("seen")}
           onDismiss={() => act("dismiss")}
-          onNewSet={() => void fetchPicks()}
+          onNewSet={newSet}
           onChangeMood={changeMood}
           chipSize="lg"
           changeLabel={advanced ? "Change filters" : "Change mood"}

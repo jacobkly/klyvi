@@ -263,6 +263,37 @@ describe("FindClient", () => {
     expect(screen.getByText(/set is getting smaller/)).toBeInTheDocument();
   });
 
+  it("moves on to picks not shown yet with New set, then starts over", async () => {
+    getFeed.mockResolvedValue([
+      ...FEED,
+      pick({ mediaId: 5, tmdbId: 5, title: "Zodiac" }),
+      pick({ mediaId: 6, tmdbId: 6, title: "Heat" }),
+      pick({ mediaId: 7, tmdbId: 7, title: "Se7en" }),
+    ]);
+    render(<FindClient />);
+    fireEvent.click(screen.getByRole("button", { name: "3" }));
+    fireEvent.click(screen.getByRole("button", { name: /Find something/ }));
+    await screen.findByRole("heading", { name: "Memories of Murder" });
+    queueSignal.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "New set" }));
+    expect(await screen.findByRole("heading", { name: "City of God" })).toBeInTheDocument();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    expect(getFeed).toHaveBeenCalledTimes(1);
+    expect(queueSignal).toHaveBeenCalledWith(
+      expect.objectContaining({ tmdbId: 598, kind: "impression" })
+    );
+
+    // Only one is left, and the set says it is short.
+    fireEvent.click(screen.getByRole("button", { name: "New set" }));
+    expect(await screen.findByRole("heading", { name: "Se7en" })).toBeInTheDocument();
+    expect(screen.getByText(/Nothing else fits right now/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "New set" }));
+    expect(await screen.findByRole("heading", { name: "Memories of Murder" })).toBeInTheDocument();
+    expect(getFeed).toHaveBeenCalledTimes(2);
+  });
+
   it("brings the next pick into view after an action", async () => {
     await showFeed();
     fireEvent.click(screen.getByRole("button", { name: "Add to watchlist" }));
