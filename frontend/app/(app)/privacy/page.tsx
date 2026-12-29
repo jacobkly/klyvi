@@ -42,7 +42,7 @@ const SECTIONS: ProseSection[] = [
         </li>
         <li>
           Your profile, as far as you fill it in: username, photo, bio,
-          birthday, and favorites.
+          birthday, and favorites (the films, seasons and people you heart).
         </li>
         <li>Your tracking entries, scores, and notes.</li>
         <li>

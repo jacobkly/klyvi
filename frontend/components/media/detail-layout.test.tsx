@@ -69,7 +69,6 @@ function renderDetail(
       posterPath={null}
       title="Severance"
       year={2025}
-      directorLine={null}
       tagline={null}
       overview="Mark leads a team whose memories are split."
       genres={[]}
@@ -296,14 +295,27 @@ describe("DetailLayout facts", () => {
 
   it("names the director and writers beside the title, not inside the heading", () => {
     renderDetail({
-      directorLine: "Directed by Christopher Nolan. Written by Christopher Nolan",
+      byLines: [
+        { verb: "Directed by", people: [{ id: 525, name: "Christopher Nolan" }] },
+        {
+          verb: "Written by",
+          people: [
+            { id: 525, name: "Christopher Nolan" },
+            { id: 527, name: "Jonathan Nolan" },
+          ],
+        },
+      ],
     });
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Severance$/);
     expect(screen.getByText("2025")).toBeInTheDocument();
-    expect(
-      screen.getByText("Directed by Christopher Nolan. Written by Christopher Nolan")
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("by-line")).toHaveTextContent(
+      "Directed by Christopher Nolan. Written by Christopher Nolan, Jonathan Nolan"
+    );
+    expect(screen.getByRole("link", { name: "Jonathan Nolan" })).toHaveAttribute(
+      "href",
+      "/person/527"
+    );
   });
 
   it("shows the phone strip under the title, and nothing when it is empty", () => {
@@ -317,7 +329,6 @@ describe("DetailLayout facts", () => {
         posterPath={null}
         title="Severance"
         year={2025}
-        directorLine={null}
         tagline={null}
         overview={null}
         genres={[]}

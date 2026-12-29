@@ -12,7 +12,7 @@ import {
   SeriesTrackingProvider,
 } from "@/components/media/series-tracking";
 import { getFamily, getSimilar, getTvSeries } from "@/lib/api/catalog";
-import { byLine, tvFacts, tvStrip } from "@/lib/media-facts";
+import { byLines, tvFacts, tvStrip } from "@/lib/media-facts";
 import type { MediaSummary } from "@/lib/types";
 import { titleMetadata } from "@/lib/title-metadata";
 
@@ -99,7 +99,7 @@ export default async function TvPage({
         releaseDate={t.firstAirDate}
         certification={t.certification}
         trailerKey={t.trailerKey}
-        directorLine={t.creator ? byLine("Created by", [t.creator]) : null}
+        byLines={byLines("Created by", t.creators)}
         tagline={t.tagline}
         overview={t.overview}
         genres={t.genres}

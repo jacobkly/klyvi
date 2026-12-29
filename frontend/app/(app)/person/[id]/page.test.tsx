@@ -13,6 +13,11 @@ vi.mock("@/lib/api/catalog", () => ({
 vi.mock("@/components/auth/auth-provider", () => ({
   useSession: () => ({ user: null }),
 }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/person/525",
+}));
 
 const NOT_FOUND = { digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/) };
 
@@ -22,6 +27,12 @@ const NOLAN: Person = {
   knownFor: "Directing",
   biography: "A British and American filmmaker.",
   profilePath: "/n.jpg",
+  backdropPath: null,
+  birthday: "1970-07-30",
+  deathday: null,
+  birthplace: "London, England, UK",
+  alsoKnownAs: [],
+  imdbId: "nm0634240",
   titles: [],
   titleCount: 0,
 };
@@ -33,15 +44,21 @@ describe("person page", () => {
     getPerson.mockReset().mockResolvedValue(NOLAN);
   });
 
-  it("shows who they are and links to TMDB for the rest", async () => {
+  it("shows who they are with their facts and links out", async () => {
     render(await PersonPage(props("525")));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Christopher Nolan");
     expect(screen.getByText("Known for directing")).toBeInTheDocument();
     expect(screen.getByText("A British and American filmmaker.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Full filmography on TMDB/ })).toHaveAttribute(
+    expect(screen.getAllByText("London, England, UK").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /TMDB/ })[0]).toHaveAttribute(
       "href",
       "https://www.themoviedb.org/person/525"
     );
+    expect(screen.getAllByRole("link", { name: /IMDb/ })[0]).toHaveAttribute(
+      "href",
+      "https://www.imdb.com/name/nm0634240/"
+    );
+    expect(screen.getByRole("button", { name: "Favorite Christopher Nolan" })).toBeInTheDocument();
     expect(screen.getByText("Nothing here yet")).toBeInTheDocument();
   });
 
@@ -49,7 +66,7 @@ describe("person page", () => {
     getPerson.mockResolvedValue({ ...NOLAN, biography: null, knownFor: "Crew" });
     render(await PersonPage(props("525")));
     expect(screen.queryByText(/Known for/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: /About/ })).not.toBeInTheDocument();
+    expect(screen.getByText("No biography available for them yet.")).toBeInTheDocument();
   });
 
   it("answers 404 for a bad id without asking the API, and for nobody", async () => {

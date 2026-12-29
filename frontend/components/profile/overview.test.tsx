@@ -129,6 +129,33 @@ describe("ProfileOverview lists (U.25)", () => {
     expect(link).toHaveAttribute("href", "/tv/95396/season/2");
   });
 
+  it("shows favorite people, and no section without any", () => {
+    data = {
+      entries: [entry({})],
+      taste: [],
+      stats: null,
+      people: [
+        {
+          id: 30614,
+          name: "Ryan Gosling",
+          profilePath: null,
+          department: "Acting",
+          favoritedAt: "2026-12-29T00:00:00Z",
+        },
+      ],
+    };
+    const { unmount } = render(<ProfileOverview />);
+    expect(screen.getByRole("heading", { name: "Favorite people" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ryan Gosling/ })).toHaveAttribute(
+      "href",
+      "/person/30614"
+    );
+    unmount();
+    data = { ...data!, people: [] };
+    render(<ProfileOverview />);
+    expect(screen.queryByRole("heading", { name: "Favorite people" })).not.toBeInTheDocument();
+  });
+
   it("shows favorites, best rated first", () => {
     data = {
       entries: [

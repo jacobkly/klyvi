@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { namesPerson } from "./names-person";
 
-const person = (name: string) => [{ tmdbId: 1, name, profilePath: null, knownFor: [] }];
+const person = (name: string) => [
+  { tmdbId: 1, name, profilePath: null, department: null, knownFor: [] },
+];
 
 describe("namesPerson", () => {
   it.each([

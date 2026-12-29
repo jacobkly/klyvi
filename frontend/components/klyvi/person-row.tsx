@@ -12,6 +12,7 @@ export function PersonRow({
   photo,
   detail,
   label,
+  size = "row",
   className,
 }: {
   id: number;
@@ -21,6 +22,8 @@ export function PersonRow({
   detail: string | null;
   /** What a screen reader hears, when the text alone reads oddly. */
   label?: string;
+  /** "card" is the bigger one search uses. */
+  size?: "row" | "card";
   className?: string;
 }) {
   return (
@@ -35,13 +38,23 @@ export function PersonRow({
         className
       )}
     >
-      <PersonPhoto name={name} path={photo} size="row" />
+      <PersonPhoto name={name} path={photo} size={size} />
       <div className="min-w-0">
-        <p className="line-clamp-2 text-sm leading-snug font-medium text-foreground">
+        <p
+          className={cn(
+            "line-clamp-2 leading-snug font-medium text-foreground",
+            size === "card" ? "text-[15px]" : "text-sm"
+          )}
+        >
           {name}
         </p>
         {detail ? (
-          <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+          <p
+            className={cn(
+              "line-clamp-2 leading-snug text-muted-foreground",
+              size === "card" ? "mt-0.5 text-[13px]" : "text-xs"
+            )}
+          >
             {detail}
           </p>
         ) : null}

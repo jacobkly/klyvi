@@ -422,10 +422,15 @@ export type WirePersonTitle = {
   tmdb_id: number;
   title: string;
   year: number | null;
+  release_date: string | null;
   poster_path: string | null;
   popularity: number;
-  /** Characters, then crew jobs. Empty for an unnamed part. */
-  roles: string[] | null;
+  vote_average: number | null;
+  vote_count: number;
+  /** Characters, then crew jobs. An unnamed part has a null name. */
+  roles:
+    | { kind: "acting" | "directing" | "writing" | "crew"; name: string | null }[]
+    | null;
 };
 
 /** GET /v1/people/{id}. */
@@ -435,9 +440,29 @@ export type WirePerson = {
   known_for_department: string | null;
   biography: string | null;
   profile_path: string | null;
+  /** The backdrop of their most popular title that has one. */
+  backdrop_path: string | null;
+  birthday: string | null;
+  deathday: string | null;
+  place_of_birth: string | null;
+  also_known_as: string[] | null;
+  imdb_id: string | null;
   /** All their catalog titles. `titles` stops at the 200 most popular. */
   title_count: number;
   titles: WirePersonTitle[] | null;
+};
+
+/** GET /v1/favorites/people, the newest heart first. */
+export type WireFavoritePeople = {
+  people:
+    | {
+        id: number;
+        name: string;
+        profile_path: string | null;
+        known_for_department: string | null;
+        favorited_at: string;
+      }[]
+    | null;
 };
 
 // ---------- TMDB search passthrough ----------

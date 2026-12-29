@@ -11,12 +11,14 @@ import { AccountLinks } from "@/components/profile/account-links";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { listFavoritePeople } from "@/lib/api/favorites";
 import { listInteractions } from "@/lib/api/interactions";
 import { getFeed } from "@/lib/api/reco";
 import { listTracking } from "@/lib/api/tracking";
 import { getMyStats } from "@/lib/api/users";
 import { tasteTags } from "@/lib/taste";
 import type {
+  FavoritePerson,
   Interaction,
   LibraryEntry,
   Reason,
@@ -36,6 +38,8 @@ export type ProfileData = {
   stats: Loaded<UserStats>;
   /** How many titles the user has rated, likes included. */
   rated?: Loaded<RatedCount>;
+  /** The people they have hearted, the newest first. */
+  people?: Loaded<FavoritePerson[]>;
 };
 
 /** `more` is set when the history was cut short, so the count is a floor. */
@@ -110,6 +114,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
   const [taste, setTaste] = React.useState<Loaded<Reason[]>>();
   const [stats, setStats] = React.useState<Loaded<UserStats>>();
   const [ratings, setRatings] = React.useState<Loaded<Interaction[]>>();
+  const [people, setPeople] = React.useState<Loaded<FavoritePerson[]>>();
   /** Bumped by the error state's Try again to refetch everything. */
   const [attempt, setAttempt] = React.useState(0);
 
@@ -147,6 +152,14 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
         if (live) setRatings(null);
       }
     );
+    listFavoritePeople().then(
+      (v) => {
+        if (live) setPeople(v);
+      },
+      () => {
+        if (live) setPeople(null);
+      }
+    );
     return () => {
       live = false;
     };
@@ -157,6 +170,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
     setTaste(undefined);
     setStats(undefined);
     setRatings(undefined);
+    setPeople(undefined);
     setAttempt((n) => n + 1);
   }
 
@@ -168,9 +182,10 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
             taste,
             stats,
             rated: ratings ? countRated(entries, ratings) : ratings,
+            people,
           }
         : null,
-    [entries, taste, stats, ratings]
+    [entries, taste, stats, ratings, people]
   );
 
   // The session's profile usually lands first. If it has not by the time

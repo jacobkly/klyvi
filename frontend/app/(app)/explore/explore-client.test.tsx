@@ -137,7 +137,13 @@ describe("ExploreClient search", () => {
     search.mockResolvedValue({
       ...results("Nolan: A Documentary"),
       people: [
-        { tmdbId: 525, name: "Christopher Nolan", profilePath: null, knownFor: ["Inception"] },
+        {
+          tmdbId: 525,
+          name: "Christopher Nolan",
+          profilePath: null,
+          department: "Directing",
+          knownFor: ["Inception"],
+        },
       ],
     });
     render(<ExploreClient />);

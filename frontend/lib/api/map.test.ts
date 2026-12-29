@@ -408,8 +408,8 @@ describe("mapMovie", () => {
       revenue: 262133000,
       imdbId: "tt6751668",
       homepage: "https://www.parasite-movie.com/",
-      directors: ["Bong Joon-ho"],
-      writers: ["Bong Joon-ho", "Han Jin-won"],
+      directors: [{ name: "Bong Joon-ho" }],
+      writers: [{ name: "Bong Joon-ho" }, { name: "Han Jin-won" }],
     });
   });
 
@@ -494,7 +494,7 @@ describe("mapTvSeries", () => {
   it("maps the series with specials filtered out", () => {
     const t = mapTvSeries(WIRE);
     expect(t.title).toBe("Breaking Bad");
-    expect(t.creator).toBe("Vince Gilligan");
+    expect(t.creators).toEqual([expect.objectContaining({ name: "Vince Gilligan" })]);
     expect(t.seasons).toHaveLength(1);
     expect(t.seasons[0]).toMatchObject({
       seasonNumber: 1,

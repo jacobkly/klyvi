@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MOCK_MOVIE, MOCK_TV } from "@/lib/mock-media";
 
 import {
-  byLine,
+  byLines,
   formatEpisode,
   formatMoney,
   movieFacts,
@@ -159,22 +159,26 @@ describe("the phone strip", () => {
   });
 });
 
-describe("byLine", () => {
+describe("byLines", () => {
+  const bong = { id: 21684, name: "Bong Joon Ho" };
+  const han = { id: 1786343, name: "Han Jin-won" };
+
   it("puts the writers beside the director", () => {
-    expect(byLine("Directed by", ["Bong Joon Ho"], ["Bong Joon Ho", "Han Jin-won"])).toBe(
-      "Directed by Bong Joon Ho. Written by Bong Joon Ho, Han Jin-won"
-    );
+    expect(byLines("Directed by", [bong], [bong, han])).toEqual([
+      { verb: "Directed by", people: [bong] },
+      { verb: "Written by", people: [bong, han] },
+    ]);
   });
 
   it("says it once when the director wrote it alone", () => {
-    expect(byLine("Directed by", ["Christopher Nolan"], ["Christopher Nolan"])).toBe(
-      "Written and directed by Christopher Nolan"
-    );
+    expect(byLines("Directed by", [bong], [bong])).toEqual([
+      { verb: "Written and directed by", people: [bong] },
+    ]);
   });
 
-  it("is null with nobody to name", () => {
-    expect(byLine("Directed by", [], [])).toBeNull();
-    expect(byLine("Created by", ["Dan Erickson"])).toBe("Created by Dan Erickson");
+  it("is empty with nobody to name", () => {
+    expect(byLines("Directed by", [], [])).toEqual([]);
+    expect(byLines("Created by", [han])).toEqual([{ verb: "Created by", people: [han] }]);
   });
 });
 

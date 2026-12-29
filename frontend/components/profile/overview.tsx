@@ -9,6 +9,7 @@ import {
   statsProgress,
   statsRemainingText,
 } from "@/components/profile/stats-threshold";
+import { PersonFace } from "@/components/klyvi/person-face";
 import { PosterCard } from "@/components/klyvi/poster-card";
 import { TasteTags } from "@/components/klyvi/taste-tags";
 import { SectionHeader } from "@/components/klyvi/section-header";
@@ -103,6 +104,8 @@ export function ProfileOverview() {
     .filter((e) => e.favorite)
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
     .slice(0, 8);
+
+  const people = (data.people ?? []).slice(0, 8);
 
   const activity = recentActivity(entries, activityFeed, 8);
 
@@ -204,6 +207,23 @@ export function ProfileOverview() {
                 Tap the heart on a title you track and it shows up here.
               </p>
             )}
+          </section>
+        ) : null}
+
+        {people.length > 0 ? (
+          <section className="mt-10">
+            <SectionHeader
+              title="Favorite people"
+              action={{ label: "View all", href: "/library/favorites" }}
+              className="mb-4"
+            />
+            <ul className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8">
+              {people.map((p) => (
+                <li key={p.id}>
+                  <PersonFace id={p.id} name={p.name} photo={p.profilePath} />
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
 

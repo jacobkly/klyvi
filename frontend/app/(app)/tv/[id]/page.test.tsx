@@ -47,7 +47,7 @@ const SERIES: TvDetail = {
   episodeRuntime: null,
   firstAirDate: "2008-01-20",
   lastAirDate: "2013-09-29",
-  creator: "Vince Gilligan",
+  creators: [{ id: 66633, name: "Vince Gilligan" }],
   originalTitle: "Breaking Bad",
   studios: [],
   countries: [],
@@ -119,7 +119,9 @@ describe("TvPage", () => {
     });
     expect(page.props.metadata).toContainEqual({ label: "Network", value: "AMC" });
     expect(page.props.strip).toEqual(["89 average"]);
-    expect(page.props.directorLine).toBe("Created by Vince Gilligan");
+    expect(page.props.byLines).toEqual([
+      { verb: "Created by", people: [{ id: 66633, name: "Vince Gilligan" }] },
+    ]);
   });
 
   it("hides the shelf, not the page, when the similar request fails", async () => {

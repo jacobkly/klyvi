@@ -1,4 +1,4 @@
-import type { MediaSummary } from "./types";
+import type { Credit, MediaSummary } from "./types";
 
 /**
  * Mock detail payloads matching the API's Movie / TV shapes (klyvi/docs/API.md)
@@ -44,8 +44,8 @@ export type MovieDetail = {
   crew: CrewMember[];
   /** TMDB's original_title. The facts show it only when it differs. */
   originalTitle: string | null;
-  directors: string[];
-  writers: string[];
+  directors: Credit[];
+  writers: Credit[];
   studios: string[];
   countries: string[];
   spokenLanguages: string[];
@@ -96,7 +96,7 @@ export type TvDetail = Omit<
   episodeRuntime: number | null;
   firstAirDate: string | null;
   lastAirDate: string | null;
-  creator: string | null;
+  creators: Credit[];
 };
 
 export const MOCK_MOVIE: MovieDetail = {
@@ -135,8 +135,11 @@ export const MOCK_MOVIE: MovieDetail = {
   ],
   director: "Bong Joon Ho",
   originalTitle: "기생충",
-  directors: ["Bong Joon Ho"],
-  writers: ["Bong Joon Ho", "Han Jin-won"],
+  directors: [{ id: 21684, name: "Bong Joon Ho" }],
+  writers: [
+    { id: 21684, name: "Bong Joon Ho" },
+    { id: 1786343, name: "Han Jin-won" },
+  ],
   studios: ["Barunson E&A"],
   countries: ["South Korea"],
   spokenLanguages: ["Korean", "English"],
@@ -184,7 +187,7 @@ export const MOCK_TV: TvDetail = {
     { id: 5, name: "Patricia Arquette", character: null, profilePath: null },
     { id: 6, name: "Tramell Tillman", character: null, profilePath: null },
   ],
-  creator: "Dan Erickson",
+  creators: [{ id: 2115600, name: "Dan Erickson" }],
   originalTitle: "Severance",
   studios: ["Red Hour"],
   countries: ["United States of America"],

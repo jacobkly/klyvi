@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 const SIZES = {
   /** A row in a list or a search. */
   row: { box: "size-11 text-sm", tmdb: "w185" },
+  /** A search result. */
+  card: { box: "size-16 text-lg", tmdb: "w185" },
   /** A rail card. The rail sets its width. */
   rail: { box: "w-full text-xl", tmdb: "w185" },
   /** The person's own page. */

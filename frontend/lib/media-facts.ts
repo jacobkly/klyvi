@@ -7,6 +7,7 @@ import {
   type TvDetail,
 } from "@/lib/mock-media";
 import type { SeasonDetail } from "@/lib/api/map";
+import type { Credit } from "@/lib/types";
 
 /**
  * One row of a title page's facts column. A row with no value and no links
@@ -55,24 +56,27 @@ export function formatEpisode(e: EpisodeRef | null): string | null {
   return date ? `${n} on ${date}` : n;
 }
 
+/** "Directed by" and who. Each name links to their page. */
+export type ByLine = { verb: string; people: Credit[] };
+
 /** "Directed by X. Written by Y, Z": the people near the top of the page. */
-export function byLine(
+export function byLines(
   verb: string,
-  people: string[],
-  writers: string[] = []
-): string | null {
+  people: Credit[],
+  writers: Credit[] = []
+): ByLine[] {
   if (
     verb === "Directed by" &&
     people.length > 0 &&
     writers.length === people.length &&
-    writers.every((w) => people.includes(w))
+    writers.every((w) => people.some((p) => p.id === w.id))
   ) {
-    return `Written and directed by ${people.join(", ")}`;
+    return [{ verb: "Written and directed by", people }];
   }
-  const parts: string[] = [];
-  if (people.length > 0) parts.push(`${verb} ${people.join(", ")}`);
-  if (writers.length > 0) parts.push(`Written by ${writers.join(", ")}`);
-  return parts.length > 0 ? parts.join(". ") : null;
+  return [
+    { verb, people },
+    { verb: "Written by", people: writers },
+  ].filter((l) => l.people.length > 0);
 }
 
 /** A label that reads right for one item or several. */
@@ -110,7 +114,7 @@ function differs(original: string | null, title: string): string | null {
 }
 
 /** A fact with nothing to say is left out, never shown as a dash. */
-function present(facts: Fact[]): Fact[] {
+export function present(facts: Fact[]): Fact[] {
   return facts.filter(
     (f) => (f.value != null && f.value !== "") || (f.links?.length ?? 0) > 0
   );

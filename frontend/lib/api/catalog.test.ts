@@ -167,6 +167,12 @@ describe("getPerson", () => {
       name: "Christopher Nolan",
       known_for_department: "Directing",
       biography: "  ",
+      backdrop_path: "/b.jpg",
+      birthday: "1970-07-30",
+      deathday: "",
+      place_of_birth: "London, England, UK",
+      also_known_as: ["Chris Nolan"],
+      imdb_id: "nm0634240",
       profile_path: "",
       title_count: 230,
       titles: [
@@ -177,7 +183,13 @@ describe("getPerson", () => {
           year: 2010,
           poster_path: "/i.jpg",
           popularity: 80,
-          roles: ["Director", "Writer"],
+          release_date: "2010-07-15",
+          vote_average: 8.4,
+          vote_count: 38000,
+          roles: [
+            { kind: "directing", name: "Director" },
+            { kind: "writing", name: "Writer" },
+          ],
         },
         {
           media_type: "tv",
@@ -186,6 +198,8 @@ describe("getPerson", () => {
           year: null,
           poster_path: "",
           popularity: 1,
+          vote_average: 0,
+          vote_count: 0,
           roles: null,
         },
       ],
@@ -201,13 +215,29 @@ describe("getPerson", () => {
       biography: null,
       profilePath: null,
       titleCount: 230,
+      backdropPath: "/b.jpg",
+      birthday: "1970-07-30",
+      deathday: null,
+      birthplace: "London, England, UK",
+      alsoKnownAs: ["Chris Nolan"],
+      imdbId: "nm0634240",
     });
     expect(p?.titles[0]).toMatchObject({
       mediaType: "movie",
       tmdbId: 27205,
-      roles: ["Director", "Writer"],
+      releaseDate: "2010-07-15",
+      voteAverage: 8.4,
+      voteCount: 38000,
+      roles: [
+        { kind: "directing", name: "Director" },
+        { kind: "writing", name: "Writer" },
+      ],
     });
-    expect(p?.titles[1]).toMatchObject({ mediaType: "tv", posterPath: null, year: null, roles: [] });
+    expect(p?.titles[1]).toMatchObject({ mediaType: "tv", posterPath: null,
+      year: null,
+      voteAverage: null,
+      roles: [],
+    });
   });
 
   it("is null for someone TMDB does not know", async () => {

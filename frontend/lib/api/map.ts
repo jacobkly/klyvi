@@ -29,6 +29,8 @@ import type {
   PersonResult,
   Ranking,
   Watched,
+  Credit,
+  FavoritePerson,
   Reason,
   Scored,
   SimilarTitle,
@@ -58,6 +60,7 @@ import type {
   WireStats,
   WireTrackingEntry,
   WireEpisode,
+  WireFavoritePeople,
   WireTvSeason,
   WireTvSeries,
   WireUser,
@@ -157,15 +160,15 @@ const CREW_ROLES: string[][] = [
   ["Production Design"],
 ];
 
-/** Each name once, in credit order, for the given jobs. */
-function crewNames(credits: WireMovie["credits"], jobs: string[]): string[] {
-  const names: string[] = [];
-  for (const c of credits?.crew ?? []) {
-    if (c.job && c.name && jobs.includes(c.job) && !names.includes(c.name)) {
-      names.push(c.name);
-    }
-  }
-  return names;
+/** Each person once, in credit order, for the given jobs. */
+function crewWith(credits: WireMovie["credits"], jobs: string[]): Credit[] {
+  return credited((credits?.crew ?? []).filter((c) => c.job && jobs.includes(c.job)));
+}
+
+function credited(people: { id: number; name?: string | null }[]): Credit[] {
+  const out = new Map<number, Credit>();
+  for (const { id, name } of people) if (name && !out.has(id)) out.set(id, { id, name });
+  return [...out.values()];
 }
 
 function names(list: { name?: string | null }[] | null | undefined): string[] {
@@ -341,8 +344,8 @@ export function mapMovie(w: WireMovie): MovieDetail {
     director,
     crew: crewList(w.credits),
     originalTitle: orNull(w.original_title),
-    directors: crewNames(w.credits, ["Director"]),
-    writers: crewNames(w.credits, ["Screenplay", "Writer"]),
+    directors: crewWith(w.credits, ["Director"]),
+    writers: crewWith(w.credits, ["Screenplay", "Writer"]),
     studios: names(w.production_companies),
     countries: names(w.production_countries),
     spokenLanguages: spokenNames(w.spoken_languages),
@@ -387,9 +390,7 @@ export function mapTvSeries(w: WireTvSeries): TvDetail {
     episodeRuntime: null,
     firstAirDate: w.first_air_date,
     lastAirDate: w.last_air_date,
-    creator: w.created_by?.length
-      ? w.created_by.map((c) => c.name).join(", ")
-      : null,
+    creators: credited(w.created_by ?? []),
     crew: crewList(w.credits, w.created_by),
     originalTitle: orNull(w.original_name),
     studios: names(w.production_companies),
@@ -676,6 +677,7 @@ export function mapSearchResults(
         tmdbId: r.id,
         name: r.name ?? "Unknown",
         profilePath: orNull(r.profile_path),
+        department: orNull(r.known_for_department),
         knownFor: (r.known_for ?? [])
           .map((k) => k.title ?? k.name ?? "")
           .filter(Boolean),
@@ -693,7 +695,11 @@ export function mapPerson(w: WirePerson): Person {
     title: t.title,
     posterPath: orNull(t.poster_path),
     year: t.year,
+    releaseDate: orNull(t.release_date),
     popularity: t.popularity,
+    // TMDB stores a title nobody has rated as 0.
+    voteAverage: t.vote_average || null,
+    voteCount: t.vote_count,
     roles: t.roles ?? [],
   }));
   return {
@@ -702,7 +708,23 @@ export function mapPerson(w: WirePerson): Person {
     knownFor: orNull(w.known_for_department),
     biography: orNull(w.biography?.trim()),
     profilePath: orNull(w.profile_path),
+    backdropPath: orNull(w.backdrop_path),
+    birthday: orNull(w.birthday),
+    deathday: orNull(w.deathday),
+    birthplace: orNull(w.place_of_birth),
+    alsoKnownAs: w.also_known_as ?? [],
+    imdbId: orNull(w.imdb_id),
     titles,
     titleCount: Math.max(w.title_count, titles.length),
   };
+}
+
+export function mapFavoritePeople(w: WireFavoritePeople): FavoritePerson[] {
+  return (w.people ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    profilePath: orNull(p.profile_path),
+    department: orNull(p.known_for_department),
+    favoritedAt: p.favorited_at,
+  }));
 }

@@ -1,64 +1,88 @@
-import { ExternalLink } from "lucide-react";
-
+import { AmbientArt } from "@/components/klyvi/ambient-art";
 import { PersonPhoto } from "@/components/klyvi/person-photo";
+import { BackdropHero } from "@/components/media/backdrop-hero";
+import { FactsPreview, MetadataList } from "@/components/media/metadata-list";
+import { FavoriteButton } from "@/components/person/favorite-button";
 import { PersonBio } from "@/components/person/person-bio";
+import { MineProvider } from "@/components/person/person-mine";
 import { PersonTitles } from "@/components/person/person-titles";
+import { YouAndThem } from "@/components/person/you-and-them";
+import { knownForLine, personFacts } from "@/lib/person";
 import type { Person } from "@/lib/types";
 
-/** The page's frame, shared with its skeleton. Clears the Back button, which
- *  the shell draws over the top of a details page. */
-export const PERSON_PAGE =
-  "mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-10 px-4 pt-24 pb-16 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-8 md:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10";
-
-/** Photo beside the name on a phone, above it in the side column. */
-export const PERSON_HEAD =
-  "grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-4 md:grid-cols-1";
-
-/** "Known for directing". TMDB's "Crew" says nothing, so it is left out. */
-function knownForLine(department: string | null): string | null {
-  if (!department || department === "Crew") return null;
-  return `Known for ${department.toLowerCase()}`;
-}
+/** The title page's hero grid, with a face in the poster's place. */
+export const PERSON_HERO =
+  "grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-5 [grid-template-areas:'photo_head'_'ctrl_ctrl'_'body_body'] sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_1fr] sm:gap-x-8 sm:gap-y-3 sm:[grid-template-areas:'photo_head'_'photo_body'_'ctrl_body'] lg:grid-cols-[13rem_minmax(0,1fr)_18rem] lg:[grid-template-areas:'photo_head_side'_'photo_body_side'_'ctrl_body_side'] xl:grid-cols-[13rem_minmax(0,1fr)_22rem] xl:gap-x-10";
 
 /**
- * A person: who they are in a narrow column, and their titles beside it. No
- * birthday, age, birthplace or gender, by choice. With no bio or photo the
- * column just gets shorter.
+ * A person, laid out like a title: their face where the poster goes, the
+ * backdrop of their best-known title, what you have seen of them where a title
+ * says where to watch, and their work where a title has its cast.
  */
 export function PersonView({ person }: { person: Person }) {
   const knownFor = knownForLine(person.knownFor);
+  const today = new Date().toISOString().slice(0, 10);
+  const facts = personFacts(person, today);
   return (
-    <main className={PERSON_PAGE}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className={PERSON_HEAD}>
-          <PersonPhoto name={person.name} path={person.profilePath} size="page" eager />
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance break-words text-foreground">
-              {person.name}
-            </h1>
-            {knownFor ? (
-              <p className="mt-1 text-sm text-muted-foreground">{knownFor}</p>
-            ) : null}
+    <main className="mx-auto w-full max-w-[1400px]">
+      <AmbientArt path={person.backdropPath ?? person.profilePath} />
+      <MineProvider titles={person.titles}>
+        <BackdropHero backdropPath={person.backdropPath}>
+          <div className="px-4 md:px-6">
+            <div className={PERSON_HERO}>
+              <div className="[grid-area:photo]">
+                <PersonPhoto
+                  name={person.name}
+                  path={person.profilePath}
+                  size="page"
+                  eager
+                />
+              </div>
+
+              <div className="[grid-area:ctrl]">
+                <FavoriteButton id={person.id} name={person.name} />
+              </div>
+
+              <div className="min-w-0 self-center [grid-area:head] sm:self-start sm:pt-10 lg:pt-16">
+                <h1 className="text-2xl font-semibold tracking-tight text-balance break-words text-foreground sm:text-3xl lg:text-4xl">
+                  {person.name}
+                </h1>
+                {knownFor ? (
+                  <p className="mt-1.5 text-sm text-muted-foreground">{knownFor}</p>
+                ) : null}
+              </div>
+
+              <div className="min-w-0 [grid-area:body] sm:mt-2">
+                {person.biography ? (
+                  <PersonBio name={person.name} text={person.biography} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No biography available for them yet.
+                  </p>
+                )}
+                <FactsPreview items={facts} />
+              </div>
+
+              <div className="col-span-full mt-5 min-w-0 empty:hidden sm:mt-7 lg:col-span-1 lg:mt-0 lg:self-start lg:pt-4 lg:[grid-area:side]">
+                <YouAndThem name={person.name} titles={person.titles} today={today} />
+              </div>
+            </div>
+
+            <div className="mt-10 flex gap-10 pb-16">
+              <aside className="hidden w-52 shrink-0 lg:block">
+                <MetadataList items={facts} />
+              </aside>
+              <div className="min-w-0 flex-1">
+                <PersonTitles
+                  name={person.name}
+                  titles={person.titles}
+                  total={person.titleCount}
+                />
+              </div>
+            </div>
           </div>
-        </div>
-        {person.biography ? (
-          <PersonBio name={person.name} text={person.biography} />
-        ) : null}
-        <a
-          href={`https://www.themoviedb.org/person/${person.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tap-target self-start text-sm text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
-        >
-          Full filmography on TMDB{" "}
-          <ExternalLink aria-hidden="true" className="inline size-3.5 align-[-0.125em]" />
-        </a>
-      </div>
-      <PersonTitles
-        name={person.name}
-        titles={person.titles}
-        total={person.titleCount}
-      />
+        </BackdropHero>
+      </MineProvider>
     </main>
   );
 }

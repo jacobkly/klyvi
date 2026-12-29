@@ -23,6 +23,7 @@ import {
 } from "@/components/library/tracking-dialog";
 import { AmbientArt } from "@/components/klyvi/ambient-art";
 import { BackdropHero } from "@/components/media/backdrop-hero";
+import { ByLineText } from "@/components/media/by-line";
 import { CastRail } from "@/components/media/cast-rail";
 import { CrewList } from "@/components/media/crew-list";
 import { KeywordCard } from "@/components/media/keyword-card";
@@ -30,7 +31,7 @@ import { FactsPreview, MetadataList } from "@/components/media/metadata-list";
 import { RatingDialog } from "@/components/media/rating-dialog";
 import { TrailerButton } from "@/components/media/trailer-button";
 import { Button } from "@/components/ui/button";
-import type { Fact } from "@/lib/media-facts";
+import type { ByLine, Fact } from "@/lib/media-facts";
 import type { CastMember, CrewMember, Keyword } from "@/lib/mock-media";
 import {
   STATUS_VERBS,
@@ -68,7 +69,7 @@ function DetailLayout({
   releaseDate = null,
   trailerKey = null,
   series,
-  directorLine,
+  byLines = [],
   tagline,
   overview,
   genres,
@@ -108,7 +109,8 @@ function DetailLayout({
   trailerKey?: string | null;
   /** On a season page, the series the title belongs to, linked ahead of it. */
   series?: { title: string; href: string };
-  directorLine: string | null;
+  /** Who made it, each name linked. */
+  byLines?: ByLine[];
   tagline: string | null;
   overview: string | null;
   genres: string[];
@@ -451,9 +453,7 @@ function DetailLayout({
                 </div>
               ) : null}
 
-              {directorLine ? (
-                <p className="mt-1.5 text-sm text-muted-foreground">{directorLine}</p>
-              ) : null}
+              <ByLineText lines={byLines} />
 
               {strip.length > 0 ? (
                 <p

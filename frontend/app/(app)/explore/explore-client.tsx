@@ -49,6 +49,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getMovieList, getTvList, type AnimeOption } from "@/lib/api/catalog";
 import { search as apiSearch } from "@/lib/api/search";
 import { namesPerson } from "@/lib/names-person";
+import { searchLine } from "@/lib/person";
 import type { SearchResults } from "@/lib/api/map";
 import type { MediaSummary, PersonResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -794,7 +795,7 @@ function PeopleGrid({
           People
         </h2>
       ) : null}
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {people.map((p) => (
           <li
             key={p.tmdbId}
@@ -804,8 +805,9 @@ function PeopleGrid({
               id={p.tmdbId}
               name={p.name}
               photo={p.profilePath}
-              detail={p.knownFor.slice(0, 3).join(", ") || null}
-              className="px-3"
+              detail={searchLine(p)}
+              size="card"
+              className="h-full gap-4 p-3"
             />
           </li>
         ))}

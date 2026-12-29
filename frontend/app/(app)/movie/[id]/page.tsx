@@ -12,7 +12,7 @@ import {
   getMovieCollection,
   getSimilar,
 } from "@/lib/api/catalog";
-import { byLine, movieFacts, movieStrip } from "@/lib/media-facts";
+import { byLines, movieFacts, movieStrip } from "@/lib/media-facts";
 import { titleMetadata } from "@/lib/title-metadata";
 
 import { MovieBand, MovieShelves } from "./movie-shelves";
@@ -76,7 +76,7 @@ export default async function MoviePage({
       releaseDate={m.releaseDate}
       certification={m.certification}
       trailerKey={m.trailerKey}
-      directorLine={byLine("Directed by", m.directors, m.writers)}
+      byLines={byLines("Directed by", m.directors, m.writers)}
       tagline={m.tagline}
       overview={m.overview}
       genres={m.genres}

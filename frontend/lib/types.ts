@@ -322,12 +322,25 @@ export type Interaction = {
   createdAt: string;
 };
 
+/** What kind of work someone did on a title. Everything that isn't acting,
+ *  directing or writing is crew. */
+export type RoleKind = "acting" | "directing" | "writing" | "crew";
+
+/** A character or a job. An unnamed part has no name. */
+export type PersonRole = { kind: RoleKind; name: string | null };
+
 /** One title on a person's page, with what they did on it. */
 export type PersonTitle = MediaSummary & {
   mediaType: "movie" | "tv";
   popularity: number;
-  roles: string[];
+  releaseDate: string | null;
+  voteAverage: number | null;
+  voteCount: number;
+  roles: PersonRole[];
 };
+
+/** A name that links to a person's page. */
+export type Credit = { id: number; name: string };
 
 /** A person's page: who they are, and their titles in the catalog. */
 export type Person = {
@@ -337,6 +350,13 @@ export type Person = {
   knownFor: string | null;
   biography: string | null;
   profilePath: string | null;
+  /** From their most popular title. TMDB has no backdrops of people. */
+  backdropPath: string | null;
+  birthday: string | null;
+  deathday: string | null;
+  birthplace: string | null;
+  alsoKnownAs: string[];
+  imdbId: string | null;
   /** The most popular first, 200 at most. */
   titles: PersonTitle[];
   titleCount: number;
@@ -348,5 +368,17 @@ export type PersonResult = {
   tmdbId: number;
   name: string;
   profilePath: string | null;
+  /** TMDB's department: Acting, Directing, Writing and so on. */
+  department: string | null;
+  /** Titles, the best known first. */
   knownFor: string[];
+};
+
+/** A person the user has hearted. */
+export type FavoritePerson = {
+  id: number;
+  name: string;
+  profilePath: string | null;
+  department: string | null;
+  favoritedAt: string;
 };

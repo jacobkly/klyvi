@@ -26,6 +26,7 @@ vi.mock("@/lib/api/tracking", () => ({
 vi.mock("@/lib/api/interactions", () => ({
   listInteractions: (...a: unknown[]) => listInteractions(...a),
 }));
+vi.mock("@/lib/api/favorites", () => ({ listFavoritePeople: async () => [] }));
 vi.mock("@/lib/api/reco", () => ({
   getFeed: (...a: unknown[]) => getFeed(...a),
 }));
