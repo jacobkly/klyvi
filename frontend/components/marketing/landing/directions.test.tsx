@@ -71,7 +71,7 @@ describe.each(pages)("landing direction $name", ({ Page }) => {
 
   it("says the picks are samples", async () => {
     await show(Page);
-    expect(within(demo()).getByRole("status")).toHaveTextContent(/sample picks, not personal/);
+    expect(within(demo()).getByText(/sample picks, not personal/)).toBeInTheDocument();
   });
 
   it("says free once and makes none of the dropped claims", async () => {

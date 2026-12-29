@@ -4,16 +4,14 @@ import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
-import { ReasonChips } from "@/components/klyvi/reason-chips";
 import { Button } from "@/components/ui/button";
 import { mediaHref } from "@/lib/media-href";
-import { formatRuntime } from "@/lib/mock-media";
 import { useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { COPY } from "./copy";
 import { HERO } from "./films";
-import { DISPLAY, HeroActions, Lead } from "./hero-words";
+import { DISPLAY, HERO_BUTTON_ID, MainButton } from "./hero-words";
 import { StillStack } from "./still-art";
 
 /**
@@ -35,6 +33,7 @@ export function RotatingHero() {
   const manual = choice === true;
   const film = HERO[index];
   const next = HERO[(index + 1) % HERO.length];
+  const because = film.reasons.find((r) => r.kind === "because")?.name;
   const hold = {
     onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setHeld(true),
     onPointerLeave: () => setHeld(false),
@@ -47,7 +46,7 @@ export function RotatingHero() {
       <StillStack path={film.backdropPath!} ahead={next.backdropPath!} first manual={manual} />
       <div aria-hidden="true" className="hero-scrim absolute inset-0 -z-10" />
 
-      <div className="mx-auto grid w-full max-w-(--page-landing) flex-1 grid-rows-[1fr_auto] gap-y-4 px-4 pt-24 pb-4 lg:pb-6">
+      <div className="mx-auto grid w-full max-w-(--page-landing) flex-1 grid-rows-[1fr] gap-y-6 px-4 pt-24 pb-16 lg:pb-24">
         <h1
           className={cn(
             DISPLAY,
@@ -59,8 +58,11 @@ export function RotatingHero() {
         </h1>
 
         <div className="row-start-2 lg:col-start-1 lg:row-start-1 lg:max-w-1/3 lg:self-end">
-          <Lead className="text-foreground/90 max-sm:text-base ultrawide:text-2xl" />
-          <HeroActions className="mt-4 [&_p]:text-foreground/80" />
+          <p className="max-w-md text-lg leading-relaxed text-balance lg:text-xl ultrawide:max-w-3xl ultrawide:text-3xl">
+            {COPY.lead}
+            {COPY.leadReason}
+          </p>
+          <MainButton id={HERO_BUTTON_ID} className="mt-6 max-sm:w-full lg:mt-8" />
         </div>
 
         <section
@@ -68,31 +70,20 @@ export function RotatingHero() {
           aria-label="Sample picks"
           className="contents"
         >
-          <div
-            {...hold}
-            aria-live={playing && !held ? "off" : "polite"}
-            className="row-start-3 max-lg:flex max-lg:justify-between max-lg:gap-x-4 max-lg:gap-y-2 max-sm:flex-col sm:max-lg:items-end lg:col-start-1 lg:row-start-1 lg:max-w-1/3 lg:self-start lg:justify-self-end lg:text-right"
-          >
-            <div className="min-w-0">
-              <p className="text-sm text-foreground/80 ultrawide:text-lg">Sample pick</p>
+          <div className="row-start-3 flex items-center justify-between gap-4 lg:col-start-1 lg:row-start-1 lg:max-w-1/3 lg:self-start lg:justify-self-end lg:text-right">
+            <div {...hold} aria-live={playing && !held ? "off" : "polite"} className="min-w-0">
               <Link
                 href={mediaHref(film)}
-                className="tap-target inline-block max-w-full truncate rounded-sm text-lg font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring lg:text-2xl ultrawide:text-4xl"
+                className="tap-target inline-flex items-end rounded-sm text-base font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring lg:text-xl ultrawide:text-3xl"
               >
                 {film.title}
               </Link>
-              <p data-numeric className="font-mono text-sm text-foreground/80 max-lg:hidden ultrawide:text-lg">
-                {film.year} · {film.runtime != null ? formatRuntime(film.runtime) : null}
-              </p>
+              {because ? (
+                <p className="still-accent text-sm lg:text-base ultrawide:text-2xl">
+                  if you liked {because}
+                </p>
+              ) : null}
             </div>
-            <ReasonChips
-              reasons={film.reasons.slice(0, 1)}
-              size="lg"
-              className="lg:mt-3 lg:justify-end"
-            />
-          </div>
-
-          <div className="row-start-4 flex items-center gap-2 lg:row-start-2 lg:gap-4">
             <Button
               variant="ghost"
               size="icon-touch"
@@ -102,42 +93,47 @@ export function RotatingHero() {
             >
               {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
             </Button>
-            <ul {...hold} aria-label="Films on this screen" className="flex flex-1 gap-2 lg:gap-4">
-              {HERO.map((f, i) => {
-                const on = i === index;
-                return (
-                  <li key={f.tmdbId} className="min-w-0 flex-1">
-                    <button
-                      type="button"
-                      aria-current={on ? "true" : undefined}
-                      onClick={() => {
-                        setIndex(i);
-                        setChoice(false);
-                      }}
-                      className={cn(
-                        "group flex h-11 w-full flex-col justify-center gap-2 rounded-sm text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
-                        on ? "text-foreground" : "text-foreground/80 hover:text-foreground"
-                      )}
-                    >
-                      <span className="block h-0.5 w-full overflow-hidden rounded-full bg-foreground/30 group-hover:bg-foreground/60">
-                        {on ? (
-                          <span
-                            key={playing ? "running" : "still"}
-                            data-clock=""
-                            data-held={held ? "" : undefined}
-                            data-manual={manual ? "" : undefined}
-                            onAnimationEnd={() => setIndex((index + 1) % HERO.length)}
-                            className={cn("block h-full bg-foreground", playing && "still-clock")}
-                          />
-                        ) : null}
-                      </span>
-                      <span className="block truncate max-lg:sr-only">{f.title}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
+
+          {/* One line along the bottom edge that fills as the films go by. A
+              fifth of it belongs to each film, and pressing there goes to it. */}
+          <ul
+            {...hold}
+            aria-label="Films on this screen"
+            className="absolute inset-x-0 bottom-0 flex"
+          >
+            {HERO.map((f, i) => {
+              const on = i === index;
+              return (
+                <li key={f.tmdbId} className="flex-1">
+                  <button
+                    type="button"
+                    aria-label={f.title}
+                    aria-current={on ? "true" : undefined}
+                    onClick={() => {
+                      setIndex(i);
+                      setChoice(false);
+                    }}
+                    className="group flex h-11 w-full items-end outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
+                  >
+                    <span className="block h-0.5 w-full bg-foreground/20 transition-colors duration-(--dur-base) group-hover:bg-foreground/50">
+                      {i < index ? <span className="block h-full bg-foreground" /> : null}
+                      {on ? (
+                        <span
+                          key={playing ? "running" : "still"}
+                          data-clock=""
+                          data-held={held ? "" : undefined}
+                          data-manual={manual ? "" : undefined}
+                          onAnimationEnd={() => setIndex((index + 1) % HERO.length)}
+                          className={cn("block h-full bg-foreground", playing && "still-clock")}
+                        />
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       </div>
     </section>

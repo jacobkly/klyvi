@@ -150,6 +150,11 @@
   /* Its headline follows the window both ways, so both lines and the film
      between them fit one screen. */
   --landing-headline: clamp(3.5rem, min(10vw, 20svh), 24rem);
+  /* Below it: the empty room between sections, and stills as bands, so only
+     the first two screens are full. */
+  --landing-room: 12rem;
+  --landing-band: 72svh;
+  --landing-band-short: 56svh;
   /* One still giving way to the next, and how long each one holds. */
   --dur-dissolve: 1200ms;
   --dur-still: 7000ms;
@@ -640,7 +645,7 @@ html[data-text-size="large"] {
   .hero-scrim {
     background:
       linear-gradient(to top right, var(--ink), transparent 68%),
-      linear-gradient(to bottom left, color-mix(in oklab, var(--ink) 75%, transparent), transparent 40%),
+      linear-gradient(to bottom left, color-mix(in oklab, var(--ink) 95%, transparent), transparent 50%),
       linear-gradient(
         to bottom,
         color-mix(in oklab, var(--ink) 70%, transparent),
@@ -650,8 +655,13 @@ html[data-text-size="large"] {
   }
 }
 
-/* The landing's rotating stills. The clock is the line that fills under the
-   film on screen, and the page moves on when it ends, so pausing the line
+/* The accent as small text straight on a still. The plain one falls under
+   4.5:1 on the brightest films, so this one leans toward the text colour. */
+.still-accent {
+  color: color-mix(in oklab, var(--violet-text) 65%, var(--foreground));
+}
+/* The landing's rotating stills. The clock is the line that fills along
+   the bottom, and the page moves on when it ends, so pausing the line
    pauses the film. The same rule as the marquee: still under reduced motion
    until someone presses Play (data-manual). */
 .still-dissolve {

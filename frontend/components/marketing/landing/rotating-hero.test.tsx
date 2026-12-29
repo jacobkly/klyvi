@@ -1,9 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HERO } from "./films";
+import { HERO, picksFor } from "./films";
+import { MoodRoom } from "./mood-room";
 import { RotatingHero } from "./rotating-hero";
+import { SeasonScores } from "./seasons";
 import { Twenty } from "./twenty";
+
+// The demo asks for today's scores. It works without them.
+vi.mock("@/lib/api/catalog", () => ({ getMovie: () => Promise.reject(new Error("offline")) }));
 
 function reduceMotion(on: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -90,18 +95,33 @@ describe("the hero's five films", () => {
 });
 
 describe("the twenty posters", () => {
-  it("lights the ones you liked and counts them", () => {
+  it("shows them with nothing to press", () => {
     render(<Twenty />);
-    const posters = within(screen.getByRole("list", { name: "Films you liked" })).getAllByRole(
-      "button"
-    );
-    expect(posters).toHaveLength(20);
-    fireEvent.click(posters[0]);
-    fireEvent.click(posters[7]);
-    expect(posters[0]).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("status")).toHaveTextContent("2 of 20 liked");
-    fireEvent.click(posters[0]);
-    expect(posters[0]).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("status")).toHaveTextContent("1 of 20 liked");
+    expect(screen.getAllByRole("img")).toHaveLength(20);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("the season scores", () => {
+  it("start at 0 and keep what someone types", () => {
+    reduceMotion(false);
+    render(<SeasonScores />);
+    const first = screen.getByRole("textbox", { name: "Your score for season 1" });
+    expect(first).toHaveValue("0");
+    fireEvent.change(first, { target: { value: "90" } });
+    expect(first).toHaveValue("90");
+    expect(screen.getByRole("textbox", { name: "Your score for season 2" })).toHaveValue("0");
+  });
+});
+
+describe("the mood room", () => {
+  it("goes through every pick and round to the first again", async () => {
+    render(<MoodRoom />);
+    await act(async () => {});
+    const picks = picksFor("any");
+    for (const p of [...picks.slice(1), picks[0]]) {
+      fireEvent.click(screen.getByRole("button", { name: "Show me another" }));
+      expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(p.title);
+    }
   });
 });

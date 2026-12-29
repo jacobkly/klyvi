@@ -51,6 +51,34 @@ export function SeasonRows({ className }: { className?: string }) {
   );
 }
 
+/** The same scores with nothing around them, for a page where the show's own
+ *  still is the picture. They start at 0, which reads as "yours to set". */
+export function SeasonScores({ className }: { className?: string }) {
+  const [scores, setScores] = React.useState<Record<number, string>>({});
+  return (
+    <ul aria-label={`${SERIES.title}, every season`} className={className}>
+      {SERIES.seasons.map((s) => (
+        <li key={s.number} className="grid grid-cols-[6rem_1fr] items-center gap-4 py-2">
+          <Link
+            href={href(s.number)}
+            className="tap-target inline-flex items-center justify-self-start rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring ultrawide:text-xl"
+          >
+            Season {s.number}
+          </Link>
+          <div className="[&_[data-slot=label]]:sr-only">
+            <ScoreInput
+              id={`landing-season-${s.number}`}
+              label={`Your score for season ${s.number}`}
+              value={scores[s.number] ?? "0"}
+              onChange={(v) => setScores((cur) => ({ ...cur, [s.number]: v }))}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Every season as a poster, the way the series page shows them. Phones
  *  scroll the row sideways inside itself. */
 export function SeasonPosters({ className }: { className?: string }) {
