@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TrackingDialog } from "./tracking-dialog";
 import { writePref } from "@/lib/local-prefs";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
+import { dialogFocused } from "@/lib/test-dialog";
 
 const severance = MOCK_LIBRARY.find((e) => e.mediaId === 4)!; // season, 7/10
 const parasite = MOCK_LIBRARY.find((e) => e.mediaId === 1)!; // movie
@@ -92,6 +93,7 @@ describe("TrackingDialog", () => {
       />
     );
     const score = screen.getByRole("textbox", { name: "Score" });
+    await dialogFocused();
     await user.clear(score);
     await user.type(score, "91");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -109,6 +111,7 @@ describe("TrackingDialog", () => {
       onDelete: () => {},
     };
     const { rerender } = render(<TrackingDialog entry={severance} {...props} />);
+    await dialogFocused();
     await user.type(screen.getByRole("textbox", { name: "Score" }), "91");
 
     rerender(<TrackingDialog entry={parasite} {...props} />);
@@ -130,6 +133,7 @@ describe("TrackingDialog", () => {
     );
     const notes = screen.getByLabelText("Notes");
     expect(notes).toHaveValue(noted.notes);
+    await dialogFocused();
     await user.type(notes, " Done.");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave.mock.calls[0][0].notes).toBe(`${noted.notes} Done.`);
@@ -185,6 +189,7 @@ describe("TrackingDialog", () => {
         onDelete={() => {}}
       />
     );
+    await dialogFocused();
     await user.clear(screen.getByLabelText("Notes"));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave.mock.calls[0][0].notes).toBeNull();
@@ -214,6 +219,7 @@ describe("TrackingDialog", () => {
     const user = userEvent.setup();
     const props = { open: true, onOpenChange: () => {}, onSave: () => {}, onDelete: () => {} };
     const { rerender } = render(<TrackingDialog entry={{ ...severance }} {...props} />);
+    await dialogFocused();
     await user.type(screen.getByRole("textbox", { name: "Score" }), "91");
 
     rerender(<TrackingDialog entry={{ ...severance }} {...props} />);
@@ -262,6 +268,7 @@ describe("TrackingDialog", () => {
       />
     );
     const score = screen.getByRole("textbox", { name: "Score" });
+    await dialogFocused();
     await user.type(score, value);
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(score).toHaveAttribute("aria-invalid", "true");
@@ -284,6 +291,7 @@ describe("TrackingDialog", () => {
       />
     );
     const episodes = screen.getByLabelText("Episodes watched");
+    await dialogFocused();
     await user.clear(episodes);
     await user.type(episodes, "11");
     expect(
@@ -323,6 +331,7 @@ describe("TrackingDialog", () => {
         onDelete={() => {}}
       />
     );
+    await dialogFocused();
     await user.type(screen.getByRole("textbox", { name: "Score" }), "88{Enter}");
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ score: 88 }));
   });
@@ -386,6 +395,7 @@ describe("TrackingDialog in another scoring system", () => {
       />
     );
     const field = screen.getByRole("textbox", { name: "Score" });
+    await dialogFocused();
     await user.clear(field);
     await user.type(field, "11");
     await user.click(screen.getByRole("button", { name: "Save" }));

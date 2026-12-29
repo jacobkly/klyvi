@@ -6,6 +6,7 @@ import { mapTrackingEntry } from "@/lib/api/map";
 import type { PageSink } from "@/lib/api/tracking";
 import { readPref, writePref } from "@/lib/local-prefs";
 import type { WireTrackingEntry } from "@/lib/api/wire";
+import { dialogFocused } from "@/lib/test-dialog";
 
 import { LibraryView } from "./library-view";
 
@@ -204,6 +205,7 @@ describe("LibraryView saves", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Edit Arrival" }));
     const score = screen.getByRole("textbox", { name: "Score" });
+    await dialogFocused();
     await user.clear(score);
     await user.type(score, "99");
     await user.click(screen.getByRole("button", { name: "Save" }));

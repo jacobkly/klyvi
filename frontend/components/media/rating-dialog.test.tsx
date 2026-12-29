@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { writePref } from "@/lib/local-prefs";
+import { dialogFocused } from "@/lib/test-dialog";
 
 import { RatingDialog } from "./rating-dialog";
 
@@ -28,6 +29,7 @@ describe("RatingDialog", () => {
     const onSubmit = renderDialog();
     const field = screen.getByRole("textbox", { name: "Score" });
     expect(field).toHaveValue("75");
+    await dialogFocused();
     await user.clear(field);
     await user.type(field, "90");
     await user.click(screen.getByRole("button", { name: "Save rating" }));
@@ -43,6 +45,7 @@ describe("RatingDialog", () => {
     const user = userEvent.setup();
     renderDialog();
     const field = screen.getByRole("textbox", { name: "Score" });
+    await dialogFocused();
     await user.clear(field);
     expect(screen.getByRole("button", { name: "Save rating" })).toBeDisabled();
     await user.type(field, "140");
