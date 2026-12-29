@@ -144,6 +144,15 @@
   /* The landing page's column: 1152px up to 1080p, then wider with the window
      so a 2K or 4K monitor isn't mostly margin. */
   --page-landing: clamp(72rem, 54vw, 90rem);
+  /* The film-led landing: the whole window on phones and tablets, then nearly
+     all of it, so an ultrawide monitor is filled too. */
+  --page-landing-wide: min(max(94vw, min(100vw, 48rem)), 240rem);
+  /* Its headline follows the window both ways, so both lines and the film
+     between them fit one screen. */
+  --landing-headline: clamp(3.5rem, min(10vw, 20svh), 24rem);
+  /* One still giving way to the next, and how long each one holds. */
+  --dur-dissolve: 1200ms;
+  --dur-still: 7000ms;
   /* Motion */
   --dur-press: 120ms;
   --dur-base: 200ms;
@@ -612,6 +621,67 @@ html[data-text-size="large"] {
 .marquee-track[data-manual] {
   animation-duration: 42s !important;
   animation-iteration-count: infinite !important;
+}
+
+/* The dark behind the hero's words, over any still. Phones and tablets stack
+   the words at the bottom. Wide windows put them in two corners, so the middle
+   of the film stays clear. */
+.hero-scrim {
+  --ink: var(--background);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--ink) 70%, transparent),
+    color-mix(in oklab, var(--ink) 30%, transparent) 35%,
+    color-mix(in oklab, var(--ink) 92%, transparent) 62%,
+    var(--ink)
+  );
+}
+@media (min-width: 64rem) {
+  .hero-scrim {
+    background:
+      linear-gradient(to top right, var(--ink), transparent 68%),
+      linear-gradient(to bottom left, color-mix(in oklab, var(--ink) 75%, transparent), transparent 40%),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--ink) 70%, transparent),
+        color-mix(in oklab, var(--ink) 20%, transparent) 45%,
+        var(--ink)
+      );
+  }
+}
+
+/* The landing's rotating stills. The clock is the line that fills under the
+   film on screen, and the page moves on when it ends, so pausing the line
+   pauses the film. The same rule as the marquee: still under reduced motion
+   until someone presses Play (data-manual). */
+.still-dissolve {
+  transition: opacity var(--dur-dissolve) ease-in-out;
+}
+@keyframes klyvi-still-clock {
+  from {
+    transform: scaleX(0);
+  }
+}
+.still-clock {
+  transform-origin: left;
+  animation: klyvi-still-clock var(--dur-still) linear both;
+}
+.still-clock[data-held] {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .still-clock:not([data-manual]) {
+    animation: none !important;
+  }
+}
+.reduce-motion .still-clock:not([data-manual]) {
+  animation: none !important;
+}
+.still-clock[data-manual] {
+  animation-duration: var(--dur-still) !important;
+}
+.still-dissolve[data-manual] {
+  transition-duration: var(--dur-dissolve) !important;
 }
 
 /* The onboarding wall drifts, far slower than the landing marquee. Unlike the

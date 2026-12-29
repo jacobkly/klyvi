@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { DAILY, FILMS, MOODS, filmById, filmOfTheDay, picksFor } from "./films";
+import { CLOSING, FILMS, HERO, MOODS, picksFor } from "./films";
 import type { Scored } from "@/lib/types";
 
-const DAY = 86_400_000;
 const has = (film: Scored, names: string[]) => film.genres.some((g) => names.includes(g));
 
 /** What each mood promises, as far as the data can say. */
@@ -30,15 +29,9 @@ describe("landing films", () => {
     expect(picks.filter((p) => !p.overview).map((p) => p.title)).toEqual([]);
   });
 
-  it("gives everyone the same film all day, and the next one tomorrow", () => {
-    const morning = 20_000 * DAY;
-    expect(filmOfTheDay(0, morning)).toBe(filmOfTheDay(0, morning + DAY - 1));
-    expect(filmOfTheDay(1, morning)).toBe(filmOfTheDay(0, morning + DAY));
-    expect(filmOfTheDay(1, morning)).not.toBe(filmOfTheDay(0, morning));
-  });
-
-  it("has a still and a named reason for every film of the day", () => {
-    for (const film of DAILY.map(filmById)) {
+  it("has five different films for the first screen, each with a still and a named reason", () => {
+    expect(new Set(HERO.map((f) => f.tmdbId)).size).toBe(5);
+    for (const film of [...HERO, CLOSING]) {
       expect(film.backdropPath, film.title).toBeTruthy();
       expect(film.reasons[0]?.name, film.title).toBeTruthy();
     }

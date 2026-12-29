@@ -83,7 +83,10 @@ describe.each(pages)("landing direction $name", ({ Page }) => {
     expect(text).not.toMatch(/no other app|explains itself|90 seconds|upgrade|premium/i);
     expect(text).not.toMatch(/[—!]/);
   });
+});
 
+// C explains the import in words, so only A and B have the sample card.
+describe.each(pages.slice(0, 2))("the import card in direction $name", ({ Page }) => {
   it("never fetches or uploads a chosen import file", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);

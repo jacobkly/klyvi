@@ -254,11 +254,9 @@ export const SERIES = {
   ],
 };
 
-/** Direction C's hero, one film a day. Each has a still that holds a screen. */
-export const DAILY = [329865, 693134, 335984, 496243, 313369, 62, 120467];
+/** The films that take turns on direction C's first screen. Each has a still
+ *  that holds a whole window, wide or tall. */
+export const HERO: Scored[] = [313369, 335984, 120467, 496243, 693134].map(filmById);
 
-/** The film for a day, `ahead` days on. UTC, so every visitor gets the same. */
-export function filmOfTheDay(ahead = 0, now = Date.now()): Scored {
-  const day = Math.floor(now / 86_400_000) + ahead;
-  return filmById(DAILY[day % DAILY.length]);
-}
+/** The still direction C ends on: 2001: A Space Odyssey. */
+export const CLOSING = filmById(62);

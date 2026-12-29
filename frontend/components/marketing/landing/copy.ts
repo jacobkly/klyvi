@@ -19,6 +19,10 @@ export const COPY = {
     text: "Rate films you have seen. Klyvi starts with 20.",
     source: "The rating deck's TARGET, app/onboarding/rate/rate-deck.tsx",
   } satisfies Claim as Claim,
+  /** Direction C explains the two ways to start, so each gets one line. */
+  rateLine: "Each one takes a tap: liked it, not for me, or not seen. Try it on these.",
+  importLine:
+    "Once you have an account, add your export file. Klyvi matches the titles and puts them in your library.",
   importHeading: "Already on Letterboxd or Trakt? Bring your history with you.",
   trackHeading: "Track it properly, season by season.",
   trackLine: "A great first season and a weak last one get their own scores.",
