@@ -94,7 +94,7 @@ func (s *Service) ExportTrackingJSON(ctx context.Context, id uuid.UUID) ([]byte,
 
 // ExportAccountData is the GDPR bundle: everything held about the user in one
 // JSON document — profile (which holds the notification preferences), tracking,
-// the full interaction history, the notices, the import runs (unmatched titles
+// the favorite people, the full interaction history, the notices, the import runs (unmatched titles
 // included) and the taste profile. Each export writes one audit line.
 func (s *Service) ExportAccountData(ctx context.Context, id uuid.UUID) ([]byte, error) {
 	user, err := s.repo.GetUserByID(ctx, id)
@@ -122,7 +122,7 @@ func (s *Service) ExportAccountData(ctx context.Context, id uuid.UUID) ([]byte, 
 	if notices == nil {
 		notices = []notifications.Notification{}
 	}
-	imports, taste, err := s.accountRecords(ctx, id)
+	records, err := s.readAccountRecords(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -130,11 +130,12 @@ func (s *Service) ExportAccountData(ctx context.Context, id uuid.UUID) ([]byte, 
 	out, err := json.MarshalIndent(struct {
 		User          *User                        `json:"user"`
 		Tracking      []tracking.Entry             `json:"tracking"`
+		People        []FavoritePersonRecord       `json:"favorite_people"`
 		Interactions  []interactions.Interaction   `json:"interactions"`
 		Notifications []notifications.Notification `json:"notifications"`
 		Imports       []ImportRecord               `json:"imports"`
 		TasteProfile  *TasteProfileRecord          `json:"taste_profile"`
-	}{user, entries, events, notices, imports, taste}, "", "  ")
+	}{user, entries, records.people, events, notices, records.imports, records.taste}, "", "  ")
 	if err != nil {
 		return nil, err
 	}

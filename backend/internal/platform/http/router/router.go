@@ -53,6 +53,8 @@ type Services struct {
 	Providers *providers.Service
 	// People serves a person and their titles in the catalog.
 	People *people.Service
+	// FavoritePeople is the people each user marked.
+	FavoritePeople *people.Favorites
 	// Discover filters the catalog by genre and year, for Explore.
 	Discover *discover.Service
 
@@ -273,6 +275,11 @@ func New(services Services) *chi.Mux {
 				r.Patch("/{media_id}", trackingAPI.Update)
 				r.Delete("/{media_id}", trackingAPI.Delete)
 			})
+
+			favoritesAPI := people.NewFavoritesAPI(services.FavoritePeople)
+			r.Get("/favorites/people", favoritesAPI.List)
+			r.Put("/favorites/people/{id}", favoritesAPI.Add)
+			r.Delete("/favorites/people/{id}", favoritesAPI.Remove)
 
 			interactionsAPI := interactions.NewAPI(services.Interactions)
 			r.Route("/interactions", func(r chi.Router) {

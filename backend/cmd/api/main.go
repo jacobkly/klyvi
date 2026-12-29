@@ -274,7 +274,8 @@ func main() {
 
 	// The raw client: a person is stored in Postgres, and their long payload
 	// would only push titles out of the shared cache.
-	peopleService := people.NewService(tmdbClient, people.NewRepository(dbConn))
+	peopleRepo := people.NewRepository(dbConn)
+	peopleService := people.NewService(tmdbClient, peopleRepo)
 
 	r := router.New(router.Services{
 		Movies:         movieService,
@@ -293,6 +294,7 @@ func main() {
 		Family:         family.NewRepository(dbConn),
 		Providers:      providers.NewService(cachedTMDB, providers.NewRepository(dbConn)),
 		People:         peopleService,
+		FavoritePeople: people.NewFavorites(peopleService, peopleRepo).WithFeedInvalidator(feedCache),
 		Discover:       discover.NewService(cachedTMDB),
 		AuthMW:         auth.Required,
 		OptionalAuthMW: auth.Optional,

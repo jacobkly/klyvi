@@ -39,15 +39,31 @@ type TasteProfileRecord struct {
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
 
+// FavoritePersonRecord is one favorite person as the account export shows them.
+// Name is nil when Klyvi no longer stores one.
+type FavoritePersonRecord struct {
+	PersonID  int       `json:"person_id" db:"person_id"`
+	Name      *string   `json:"name" db:"name"`
+	CreatedAt time.Time `json:"created_at" db:"created_at"`
+}
+
 // AccountRecordReader reads the rows the account export holds beyond the
 // other domains' data. *Repository satisfies it.
 type AccountRecordReader interface {
 	ListImports(ctx context.Context, userID uuid.UUID) ([]ImportRecord, error)
 	GetTasteProfile(ctx context.Context, userID uuid.UUID) (*TasteProfileRecord, error)
+	ListFavoritePeople(ctx context.Context, userID uuid.UUID) ([]FavoritePersonRecord, error)
 }
 
-// WithAccountRecords wires the import and taste profile reads into the
-// account export.
+// accountRecords is what an AccountRecordReader reads for one user.
+type accountRecords struct {
+	imports []ImportRecord
+	taste   *TasteProfileRecord
+	people  []FavoritePersonRecord
+}
+
+// WithAccountRecords wires the import, taste profile and favorite people
+// reads into the account export.
 func (s *Service) WithAccountRecords(r AccountRecordReader) *Service {
 	s.records = r
 	return s
@@ -70,24 +86,44 @@ func (s *Service) auditf(format string, args ...any) {
 	l.Printf("audit: "+format, args...)
 }
 
-// accountRecords reads the imports and taste profile for the export. Without
-// a reader the sections come out empty, never missing.
-func (s *Service) accountRecords(ctx context.Context, id uuid.UUID) ([]ImportRecord, *TasteProfileRecord, error) {
+// readAccountRecords reads those records for the export. Without a reader the
+// sections come out empty, never missing.
+func (s *Service) readAccountRecords(ctx context.Context, id uuid.UUID) (accountRecords, error) {
+	out := accountRecords{imports: []ImportRecord{}, people: []FavoritePersonRecord{}}
 	if s.records == nil {
-		return []ImportRecord{}, nil, nil
+		return out, nil
 	}
 	imports, err := s.records.ListImports(ctx, id)
 	if err != nil {
-		return nil, nil, err
+		return out, err
 	}
-	if imports == nil {
-		imports = []ImportRecord{}
+	if imports != nil {
+		out.imports = imports
 	}
-	taste, err := s.records.GetTasteProfile(ctx, id)
+	people, err := s.records.ListFavoritePeople(ctx, id)
 	if err != nil {
-		return nil, nil, err
+		return out, err
 	}
-	return imports, taste, nil
+	if people != nil {
+		out.people = people
+	}
+	out.taste, err = s.records.GetTasteProfile(ctx, id)
+	return out, err
+}
+
+// ListFavoritePeople returns the people the user marked, oldest first.
+func (r *Repository) ListFavoritePeople(ctx context.Context, userID uuid.UUID) ([]FavoritePersonRecord, error) {
+	out := []FavoritePersonRecord{}
+	if err := r.db.SelectContext(ctx, &out, `
+		select f.person_id, p.name, f.created_at
+		from favorite_people f
+		left join people p on p.person_id = f.person_id
+		where f.user_id = $1
+		order by f.created_at, f.person_id
+	`, userID); err != nil {
+		return nil, fmt.Errorf("list favorite people: %w", err)
+	}
+	return out, nil
 }
 
 // ListImports returns the user's import runs, oldest first.

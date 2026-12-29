@@ -18,6 +18,11 @@ import (
 type fakeRecords struct {
 	imports []users.ImportRecord
 	taste   *users.TasteProfileRecord
+	people  []users.FavoritePersonRecord
+}
+
+func (f *fakeRecords) ListFavoritePeople(context.Context, uuid.UUID) ([]users.FavoritePersonRecord, error) {
+	return f.people, nil
 }
 
 func (f *fakeRecords) ListImports(context.Context, uuid.UUID) ([]users.ImportRecord, error) {
@@ -44,6 +49,7 @@ func TestExportAccountData_HoldsImportsAndTasteProfile(t *testing.T) {
 			EraWeights:     json.RawMessage(`{"1990":0.4}`),
 			LikedCount:     12,
 		},
+		people: []users.FavoritePersonRecord{{PersonID: 30614}},
 	}
 	svc := users.NewService(repo).WithExportSources(src, src, src).WithAccountRecords(records)
 
@@ -57,6 +63,9 @@ func TestExportAccountData_HoldsImportsAndTasteProfile(t *testing.T) {
 			Matched         int               `json:"matched"`
 			UnmatchedTitles []json.RawMessage `json:"unmatched_titles"`
 		} `json:"imports"`
+		People []struct {
+			PersonID int `json:"person_id"`
+		} `json:"favorite_people"`
 		TasteProfile *struct {
 			GenreWeights map[string]float64 `json:"genre_weights"`
 			LikedCount   int                `json:"liked_count"`
@@ -70,6 +79,9 @@ func TestExportAccountData_HoldsImportsAndTasteProfile(t *testing.T) {
 	}
 	if len(bundle.Imports[0].UnmatchedTitles) != 1 {
 		t.Errorf("unmatched titles = %d, want 1", len(bundle.Imports[0].UnmatchedTitles))
+	}
+	if len(bundle.People) != 1 || bundle.People[0].PersonID != 30614 {
+		t.Errorf("favorite people = %+v, want the one", bundle.People)
 	}
 	if bundle.TasteProfile == nil || bundle.TasteProfile.GenreWeights["18"] != 0.7 || bundle.TasteProfile.LikedCount != 12 {
 		t.Errorf("taste profile = %+v", bundle.TasteProfile)
@@ -89,6 +101,9 @@ func TestExportAccountData_EmptyRecordsKeepTheirKeys(t *testing.T) {
 	}
 	if !strings.Contains(string(data), `"imports": []`) {
 		t.Errorf("want an empty imports list in %s", data)
+	}
+	if !strings.Contains(string(data), `"favorite_people": []`) {
+		t.Errorf("want an empty favorite people list in %s", data)
 	}
 	if !strings.Contains(string(data), `"taste_profile": null`) {
 		t.Errorf("want a null taste profile in %s", data)

@@ -149,8 +149,9 @@ func TestSimilarIsPublicAndCacheable(t *testing.T) {
 	}
 }
 
-// Notices are personal, so both routes sit behind the auth middleware.
-func TestNotificationRoutesRequireAuth(t *testing.T) {
+// Notices and favorites are personal, so their routes sit behind the auth
+// middleware.
+func TestPersonalRoutesRequireAuth(t *testing.T) {
 	r := router.New(router.Services{
 		Users: users.NewService(nil),
 		AuthMW: func(http.Handler) http.Handler {
@@ -163,6 +164,9 @@ func TestNotificationRoutesRequireAuth(t *testing.T) {
 	}{
 		{http.MethodGet, "/v1/notifications"},
 		{http.MethodPost, "/v1/notifications/read"},
+		{http.MethodGet, "/v1/favorites/people"},
+		{http.MethodPut, "/v1/favorites/people/525"},
+		{http.MethodDelete, "/v1/favorites/people/525"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.path, func(t *testing.T) {

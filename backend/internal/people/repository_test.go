@@ -36,8 +36,8 @@ func setupDB(t *testing.T) *sqlx.DB {
 	if err := dbConn.Get(&version, `select coalesce(max(version_id), 0) from goose_db_version where is_applied`); err != nil {
 		t.Fatalf("read goose version: %v", err)
 	}
-	if version < 45 {
-		t.Skipf("migration 00045 not applied (DB is at %d)", version)
+	if version < 46 {
+		t.Skipf("migration 00046 not applied (DB is at %d)", version)
 	}
 	clean := func() {
 		_, _ = dbConn.Exec(`delete from movies where movie_id between $1 and $1 + 99`, testMovie)
@@ -70,8 +70,8 @@ func TestRepository_TitlesAndCredits(t *testing.T) {
 	}
 	for i, m := range movies {
 		if _, err := dbh.ExecContext(ctx, `
-			insert into movies (movie_id, title, release_date, popularity, adult, credits)
-			values ($1, $2, '2010-07-16', $3, $4, $5::jsonb)`,
+			insert into movies (movie_id, title, release_date, popularity, adult, credits, backdrop_path, vote_average, vote_count)
+			values ($1, $2, '2010-07-16', $3, $4, $5::jsonb, '/b.jpg', 7.5, 900)`,
 			testMovie+i, m.title, m.popularity, m.adult, m.credits); err != nil {
 			t.Fatalf("insert %q: %v", m.title, err)
 		}
@@ -90,23 +90,35 @@ func TestRepository_TitlesAndCredits(t *testing.T) {
 	if total != 3 || len(titles) != 3 {
 		t.Fatalf("total %d, titles %+v, want 3", total, titles)
 	}
+	if m := titles[0]; m.ReleaseDate == nil || *m.ReleaseDate != "2010-07-16" || m.BackdropPath == nil ||
+		m.VoteAverage != 7.5 || m.VoteCount != 900 {
+		t.Errorf("film details %+v", m)
+	}
 	want := []struct {
 		kind, title string
 		year        int
 		roles       []string
 	}{
-		{"movie", "Both sides", 2010, []string{"Hero", "Director", "Writer"}},
-		{"tv", "Their series", 0, []string{"Creator"}},
-		{"movie", "Unnamed part", 2010, []string{}},
+		{"movie", "Both sides", 2010, []string{"acting Hero", "directing Director", "writing Writer"}},
+		{"tv", "Their series", 0, []string{"writing Creator"}},
+		{"movie", "Unnamed part", 2010, []string{"acting ?"}},
 	}
 	for i, w := range want {
 		got := titles[i]
+		roles := []string{}
+		for _, r := range got.Roles {
+			name := "?"
+			if r.Name != nil {
+				name = *r.Name
+			}
+			roles = append(roles, r.Kind+" "+name)
+		}
 		year := 0
 		if got.Year != nil {
 			year = *got.Year
 		}
 		if got.MediaType != w.kind || got.Title != w.title || year != w.year ||
-			got.Roles == nil || !slices.Equal(got.Roles, w.roles) {
+			!slices.Equal(roles, w.roles) {
 			t.Errorf("title %d is %+v (year %d), want %+v", i, got, year, w)
 		}
 	}
@@ -133,7 +145,9 @@ func TestRepository_PutGetAndPrune(t *testing.T) {
 		t.Fatalf("empty Get: %v %v, want nil nil", got, err)
 	}
 	for _, name := range []string{"First", "Second"} {
-		if err := repo.Put(ctx, people.Profile{ID: testPerson, Name: name, Biography: ptr("Bio")}); err != nil {
+		if err := repo.Put(ctx, people.Profile{ID: testPerson, Name: name, Biography: ptr("Bio"),
+			Birthday: ptr("1970-07-30"), PlaceOfBirth: ptr("London"), IMDbID: ptr("nm1"),
+			AlsoKnownAs: []string{"Other " + name}}); err != nil {
 			t.Fatalf("Put %s: %v", name, err)
 		}
 	}
@@ -141,6 +155,10 @@ func TestRepository_PutGetAndPrune(t *testing.T) {
 	if err != nil || got == nil || got.Name != "Second" || got.KnownFor != nil || *got.Biography != "Bio" ||
 		time.Since(got.UpdatedAt) > time.Minute {
 		t.Fatalf("Get after Put: %+v %v", got, err)
+	}
+	if *got.Birthday != "1970-07-30" || got.Deathday != nil || *got.PlaceOfBirth != "London" ||
+		*got.IMDbID != "nm1" || !slices.Equal(got.AlsoKnownAs, []string{"Other Second"}) {
+		t.Errorf("details after Put: %+v", got)
 	}
 
 	if _, err := dbh.ExecContext(ctx, `update people set updated_at = now() - interval '151 days' where person_id = $1`, testPerson); err != nil {

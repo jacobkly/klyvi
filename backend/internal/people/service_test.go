@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -56,7 +57,9 @@ func nolan(change func(map[string]interface{})) map[string]interface{} {
 	m := map[string]interface{}{
 		"id": float64(525), "name": "Christopher Nolan", "adult": false,
 		"known_for_department": "Directing", "biography": "A director.",
-		"profile_path": "/nolan.jpg", "birthday": "1970-07-30", "gender": float64(2),
+		"profile_path": "/nolan.jpg", "birthday": "1970-07-30", "deathday": nil, "gender": float64(2),
+		"place_of_birth": "London", "imdb_id": "nm0634240",
+		"also_known_as": []interface{}{"Chris Nolan", " ", "Christopher Nolan", "Chris Nolan"},
 	}
 	if change != nil {
 		change(m)
@@ -65,7 +68,7 @@ func nolan(change func(map[string]interface{})) map[string]interface{} {
 }
 
 func oneTitle() []people.Title {
-	return []people.Title{{MediaType: "movie", TMDBID: 27205, Title: "Inception", Roles: []string{"Director"}}}
+	return []people.Title{{MediaType: "movie", TMDBID: 27205, Title: "Inception", Roles: []people.Role{{Kind: people.Directing, Name: ptr("Director")}}}}
 }
 
 func row(age time.Duration) *people.Profile {
@@ -148,8 +151,86 @@ func TestGet(t *testing.T) {
 				len(got.Titles) != tc.titles || got.TitleCount != tc.titles || got.Partial != tc.partial {
 				t.Errorf("got %+v", got)
 			}
-			if got.Titles == nil {
-				t.Error("titles must be an empty list, not null")
+			if got.Titles == nil || got.AlsoKnownAs == nil {
+				t.Error("titles and other names must be empty lists, not null")
+			}
+		})
+	}
+}
+
+func TestGet_PersonalDetails(t *testing.T) {
+	get := func(change func(map[string]interface{})) *people.Person {
+		t.Helper()
+		got, err := people.NewService(&fakeTMDB{payload: nolan(change)}, &fakeStore{}).Get(context.Background(), 525)
+		if err != nil {
+			t.Fatalf("Get: %v", err)
+		}
+		return got
+	}
+
+	got := get(nil)
+	if *got.Birthday != "1970-07-30" || got.Deathday != nil || *got.PlaceOfBirth != "London" || *got.IMDbID != "nm0634240" {
+		t.Errorf("details %+v", got)
+	}
+	if !slices.Equal(got.AlsoKnownAs, []string{"Chris Nolan"}) {
+		t.Errorf("other names %q, want the one that isn't blank, repeated or the name", got.AlsoKnownAs)
+	}
+
+	odd := get(func(m map[string]interface{}) {
+		m["birthday"], m["place_of_birth"], m["imdb_id"] = "1970", "", "nm06/../x"
+		names := []interface{}{}
+		for i := range 30 {
+			names = append(names, strings.Repeat("a", i+1))
+		}
+		m["also_known_as"] = names
+	})
+	if odd.Birthday != nil || odd.PlaceOfBirth != nil || odd.IMDbID != nil || len(odd.AlsoKnownAs) != 10 {
+		t.Errorf("odd details %+v, want nil fields and ten names", odd)
+	}
+}
+
+func TestGet_Backdrop(t *testing.T) {
+	title := func(media, backdrop, kind, name string) people.Title {
+		out := people.Title{MediaType: media, Roles: []people.Role{{Kind: kind, Name: ptr(name)}}}
+		if backdrop != "" {
+			out.BackdropPath = ptr(backdrop)
+		}
+		return out
+	}
+	// Most popular first, as the store returns them.
+	cases := []struct {
+		name, knownFor string
+		titles         []people.Title
+		want           string
+	}{
+		{"the first film they directed", "Directing", []people.Title{
+			title("movie", "/acted", people.Acting, "Man in bar"),
+			title("tv", "/series", people.Directing, "Director"),
+			title("movie", "", people.Directing, "Director"),
+			title("movie", "/film", people.Directing, "Director")}, "/film"},
+		{"a talk show is not acting", "Acting", []people.Title{
+			title("movie", "/talk", people.Acting, "Self - Guest"),
+			title("tv", "/series", people.Acting, "Hero")}, "/series"},
+		{"anything rather than nothing", "Writing", []people.Title{
+			title("tv", "/talk", people.Acting, "Self")}, "/talk"},
+		{"other departments are crew", "Sound", []people.Title{
+			title("movie", "/acted", people.Acting, "Hero"),
+			title("movie", "/scored", people.OtherCrew, "Original Music Composer")}, "/scored"},
+		{"none have one", "Acting", []people.Title{title("movie", "", people.Acting, "Hero")}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			api := &fakeTMDB{payload: nolan(func(m map[string]interface{}) { m["known_for_department"] = tc.knownFor })}
+			got, err := people.NewService(api, &fakeStore{titles: tc.titles, total: len(tc.titles)}).Get(context.Background(), 525)
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := ""
+			if got.BackdropPath != nil {
+				path = *got.BackdropPath
+			}
+			if path != tc.want {
+				t.Errorf("backdrop %q, want %q", path, tc.want)
 			}
 		})
 	}
@@ -217,7 +298,8 @@ func TestHandler(t *testing.T) {
 				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 					t.Fatal(err)
 				}
-				for _, k := range []string{"id", "name", "known_for_department", "biography", "profile_path", "title_count", "titles"} {
+				for _, k := range []string{"id", "name", "known_for_department", "biography", "profile_path", "backdrop_path",
+					"birthday", "deathday", "place_of_birth", "also_known_as", "imdb_id", "title_count", "titles"} {
 					if _, ok := body.Data[k]; !ok {
 						t.Errorf("no %q in the answer", k)
 					}
