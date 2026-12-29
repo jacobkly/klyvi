@@ -44,6 +44,12 @@ describe("tasteTags", () => {
     expect(tasteTags(picks).map((r) => r.name)).toEqual(["heist"]);
   });
 
+  it("leaves out the people behind a pick", () => {
+    const gosling = { kind: "person" as const, id: 30614, name: "Ryan Gosling" };
+    const picks = [pick(1, [gosling, heist]), pick(2, [gosling, heist])];
+    expect(tasteTags(picks).map((r) => r.name)).toEqual(["heist"]);
+  });
+
   it("leaves out a tag that turns up only once", () => {
     const picks = [pick(1, [drama, heist]), pick(2, [drama])];
     expect(tasteTags(picks).map((r) => r.name)).toEqual(["Drama"]);

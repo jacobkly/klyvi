@@ -36,11 +36,13 @@ export const STATUS_VERBS: Record<TrackingStatus, string> = {
 
 /**
  * The reco feed's structured explainability token. A "because" reason names a
- * title the user rated highly (id is its TMDB id, name its title). Keyword and
- * genre reasons carry the TMDB feature id, and `name` can be absent.
+ * title the user rated highly (id is its TMDB id, name its title). A "person"
+ * reason names someone the user likes who worked on the pick (id is their TMDB
+ * person id). Keyword and genre reasons carry the TMDB feature id, and `name`
+ * can be absent.
  */
 export type Reason = {
-  kind: "because" | "keyword" | "genre";
+  kind: "because" | "person" | "keyword" | "genre";
   id: number;
   name?: string;
 };

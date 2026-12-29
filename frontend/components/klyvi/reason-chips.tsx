@@ -57,7 +57,7 @@ function ReasonChips({
         return (
           <li
             key={`${r.kind}-${r.id}`}
-            title={r.kind === "because" ? label : undefined}
+            title={r.kind === "because" || r.kind === "person" ? label : undefined}
             className={cn(
               "inline-flex min-w-0 max-w-full items-center rounded-full bg-muted font-medium text-violet-text",
               large ? "px-3 text-sm" : "px-2 text-xs",
@@ -100,10 +100,12 @@ function ReasonChips({
   );
 }
 
-/** A because reason names the title. A keyword reads as a tag, in title
- *  case. The others show their label as it is. */
+/** A because reason names the title, and a person reason the person, in words
+ *  that fit an actor and a director alike. A keyword reads as a tag, in title
+ *  case. A genre shows its label as it is. */
 function chipLabel(r: Reason & { name: string }): string {
   if (r.kind === "because") return `because you liked ${r.name}`;
+  if (r.kind === "person") return `more from ${r.name}`;
   return r.kind === "keyword" ? titleCase(r.name) : r.name;
 }
 

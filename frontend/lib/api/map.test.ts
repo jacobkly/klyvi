@@ -201,6 +201,16 @@ describe("mapScored", () => {
     ]);
   });
 
+  it("keeps a person reason, which names someone the user likes", () => {
+    const s = mapScored({
+      ...SCORED,
+      reasons: [{ kind: "person", id: 30614, name: "Ryan Gosling" }],
+    });
+    expect(s.reasons).toEqual([
+      { kind: "person", id: 30614, name: "Ryan Gosling" },
+    ]);
+  });
+
   it("treats empty display strings and zero year as absent", () => {
     const s = mapScored({
       ...SCORED,

@@ -87,7 +87,7 @@ function mapReasons(
 
 /** An unknown kind reads as a keyword, the most common token. */
 function reasonKind(kind: string): Reason["kind"] {
-  return kind === "because" || kind === "genre" ? kind : "keyword";
+  return kind === "because" || kind === "person" || kind === "genre" ? kind : "keyword";
 }
 
 export function yearOf(date: string | null | undefined): number | null {

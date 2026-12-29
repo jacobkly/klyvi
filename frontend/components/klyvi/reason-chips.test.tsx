@@ -105,6 +105,15 @@ describe("ReasonChips", () => {
     expect(screen.getByText("Slow-Burn")).toBeInTheDocument();
   });
 
+  it("names the person behind a pick as they are written", () => {
+    render(
+      <ReasonChips
+        reasons={[{ kind: "person", id: 1032, name: "Guillermo del Toro" }]}
+      />
+    );
+    expect(screen.getByText("more from Guillermo del Toro")).toBeInTheDocument();
+  });
+
   it("keeps the full title of a long because reason in its tooltip", () => {
     const name = "Harry Potter and the Prisoner of Azkaban";
     render(<ReasonChips reasons={[{ kind: "because", id: 673, name }]} />);
