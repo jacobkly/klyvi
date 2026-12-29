@@ -1,13 +1,19 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Toaster } from "sonner";
-import { describe, expect, it, vi } from "vitest";
+import { Toaster, toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toastWithUndo } from "./undo-toast";
 
 // Sonner captures the pointer for swipe-to-dismiss, which jsdom lacks.
 Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
+
+// Sonner shows toasts that are still active again when a new Toaster mounts, so
+// one test's toast would turn up in the next.
+afterEach(() => {
+  toast.dismiss();
+});
 
 describe("toastWithUndo", () => {
   it("names the change and calls the handler when Undo is pressed", async () => {
