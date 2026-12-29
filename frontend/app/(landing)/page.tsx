@@ -10,7 +10,12 @@ import { StillArt } from "@/components/marketing/landing/still-art";
 import { Twenty } from "@/components/marketing/landing/twenty";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Landing C, One film tonight" };
+export const metadata = {
+  title: "Klyvi · Know what to watch right now",
+  description:
+    "Klyvi learns what you actually like and tells you what to watch right now, with the reason it picked it.",
+  alternates: { canonical: "/" },
+};
 
 const PAGE = "mx-auto w-full max-w-(--page-landing) px-4";
 const NARROW = cn(DISPLAY, "font-stretch-[62%]");
@@ -21,13 +26,10 @@ const LINE = "mt-6 max-w-lg text-lg ultrawide:max-w-3xl ultrawide:text-2xl";
  *  on it. Dark in both themes, because the still is. */
 function Still({
   path,
-  crop,
   className,
   children,
 }: {
   path: string;
-  /** Which part of the still survives a wide or a tall window. */
-  crop: string;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -38,7 +40,9 @@ function Still({
         className
       )}
     >
-      <StillArt path={path} className={cn("-z-20", crop)} />
+      <div aria-hidden="true" className="still-frame absolute inset-0 -z-20 overflow-hidden">
+        <StillArt path={path} />
+      </div>
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/70 to-background/20"
@@ -48,7 +52,9 @@ function Still({
   );
 }
 
-export default function LandingCPage() {
+/** The landing page. Its words live in copy.ts and its films in films.ts, so it
+ *  needs nothing from the API. */
+export default function LandingPage() {
   return (
     // The nav and the footer read the same width, so they widen with the page.
     <div className="flex flex-col [--page-landing:var(--page-landing-wide)]">
@@ -72,7 +78,6 @@ export default function LandingCPage() {
 
         <Still
           path={SERIES.backdropPath}
-          crop="object-[82%_top] sm:object-top"
           className="min-h-(--landing-band)"
         >
           <div className={cn(PAGE, "grid gap-x-24 gap-y-12 pt-(--landing-room) pb-16 lg:grid-cols-2 lg:items-end lg:pb-24")}>
@@ -90,7 +95,6 @@ export default function LandingCPage() {
 
         <Still
           path={CLOSING.backdropPath!}
-          crop="object-[50%_30%]"
           className="min-h-(--landing-band-short)"
         >
           <div className={cn(PAGE, "flex flex-col gap-8 pt-(--landing-room) pb-16 lg:flex-row lg:items-end lg:justify-between")}>

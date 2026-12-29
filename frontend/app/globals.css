@@ -573,14 +573,7 @@ html[data-text-size="large"] {
   animation: klyvi-swipe-hint calc(var(--dur-max) * 3) ease-in-out 4;
 }
 
-/* Landing hero motion.
-
-   The marquee honors reduced motion like everything else: the system
-   setting and Settings' Reduce motion both start it still. It pauses on
-   hover and from its button (data-paused), since it runs for more than five
-   seconds (WCAG 2.2.2). Pressing that button (data-manual) is asking for the
-   motion, so it plays from then on whatever the setting. */
-/* The landing hero's entrance. CSS rather than framer so the hero is in the
+/* An entrance that rises. CSS rather than framer so the content is in the
    server HTML at rest and the rise plays without waiting for JavaScript. The
    reduced-motion floor and .reduce-motion both cut it short, and `both` fill
    leaves it visible when they do. */
@@ -601,31 +594,6 @@ html[data-text-size="large"] {
   to {
     transform: translateX(-50%);
   }
-}
-.marquee-track {
-  animation: klyvi-marquee 42s linear infinite;
-}
-.marquee-track[data-paused] {
-  animation-play-state: paused;
-}
-@media (hover: hover) {
-  .marquee-track:hover {
-    animation-play-state: paused;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  /* Still, not cut short: the floor above would run one 0.01ms loop and
-     leave the strip at its end. This holds it at the start. */
-  .marquee-track:not([data-manual]) {
-    animation: none !important;
-  }
-}
-.reduce-motion .marquee-track:not([data-manual]) {
-  animation: none !important;
-}
-.marquee-track[data-manual] {
-  animation-duration: 42s !important;
-  animation-iteration-count: infinite !important;
 }
 
 /* The dark behind the hero's words, over any still. Phones and tablets stack
@@ -660,10 +628,23 @@ html[data-text-size="large"] {
 .still-accent {
   color: color-mix(in oklab, var(--violet-text) 65%, var(--foreground));
 }
+/* A still cropped around its subject (still-focus.ts). The still is 16:9 and
+   covers its frame, so --still-w and --still-h are its drawn size. The subject
+   goes to the middle of the frame, and stops where the still would run out. */
+.still-frame {
+  container-type: size;
+}
+.still-art {
+  --still-w: max(100cqw, 100cqh * 16 / 9);
+  --still-h: max(100cqh, 100cqw * 9 / 16);
+  object-position:
+    clamp(100cqw - var(--still-w), 50cqw - var(--focus-x) * var(--still-w), 0px)
+    clamp(100cqh - var(--still-h), 50cqh - var(--focus-y) * var(--still-h), 0px);
+}
 /* The landing's rotating stills. The clock is the line that fills along
    the bottom, and the page moves on when it ends, so pausing the line
-   pauses the film. The same rule as the marquee: still under reduced motion
-   until someone presses Play (data-manual). */
+   pauses the film. Still under reduced motion until someone presses Play
+   (data-manual), which is asking for the motion. */
 .still-dissolve {
   transition: opacity var(--dur-dissolve) ease-in-out;
 }
@@ -694,8 +675,7 @@ html[data-text-size="large"] {
   transition-duration: var(--dur-dissolve) !important;
 }
 
-/* The onboarding wall drifts, far slower than the landing marquee. Unlike the
-   marquee it is not an exception: the reduced-motion floor stops it. */
+/* The onboarding wall drifts, slowly. The reduced-motion floor stops it. */
 .wall-drift {
   animation: klyvi-marquee 160s linear infinite;
 }

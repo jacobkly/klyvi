@@ -15,13 +15,13 @@ import { DISPLAY, HERO_BUTTON_ID, MainButton } from "./hero-words";
 import { StillStack } from "./still-art";
 
 /**
- * Direction C's first screen: one film fills the window, at any size, and five
- * take turns. The headline stands at opposite corners with the film between.
+ * The first screen: one film fills the window, at any size, and seven take
+ * turns. The headline stands at opposite corners with the film between.
  *
  * It moves for more than five seconds, so it has a pause button (WCAG 2.2.2)
- * and waits while a pointer or the keyboard is on the film's own controls.
- * Choosing a film stops it there. Reduced motion starts it still, and Play
- * sets it going anyway.
+ * and waits while a pointer is on the film's title or the keyboard is on its
+ * controls. Pressing a film's part of the bar goes to it and carries on from
+ * there. Reduced motion starts it still, and Play sets it going anyway.
  */
 export function RotatingHero() {
   const reduced = useReducedMotion();
@@ -34,11 +34,15 @@ export function RotatingHero() {
   const film = HERO[index];
   const next = HERO[(index + 1) % HERO.length];
   const because = film.reasons.find((r) => r.kind === "because")?.name;
+  // A click leaves focus behind too, and that is nobody waiting.
+  const holdForKeyboard = {
+    onFocus: (e: React.FocusEvent) => setHeld(e.target.matches(":focus-visible")),
+    onBlur: () => setHeld(false),
+  };
   const hold = {
+    ...holdForKeyboard,
     onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setHeld(true),
     onPointerLeave: () => setHeld(false),
-    onFocus: () => setHeld(true),
-    onBlur: () => setHeld(false),
   };
 
   return (
@@ -95,28 +99,32 @@ export function RotatingHero() {
             </Button>
           </div>
 
-          {/* One line along the bottom edge that fills as the films go by. A
-              fifth of it belongs to each film, and pressing there goes to it. */}
+          {/* A loading bar in parts along the bottom edge, one part for each
+              film. The part on screen fills as its film's time runs out. Under
+              a pointer or the keyboard a part thickens and names its film. */}
           <ul
-            {...hold}
+            {...holdForKeyboard}
             aria-label="Films on this screen"
-            className="absolute inset-x-0 bottom-0 flex"
+            className="absolute inset-x-0 bottom-0 flex gap-1 px-4 sm:gap-2"
           >
             {HERO.map((f, i) => {
               const on = i === index;
               return (
-                <li key={f.tmdbId} className="flex-1">
+                <li key={f.tmdbId} className="min-w-0 flex-1">
                   <button
                     type="button"
                     aria-label={f.title}
                     aria-current={on ? "true" : undefined}
-                    onClick={() => {
-                      setIndex(i);
-                      setChoice(false);
-                    }}
-                    className="group flex h-11 w-full items-end outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
+                    onClick={() => setIndex(i)}
+                    className="group flex h-14 w-full cursor-pointer flex-col justify-end gap-2 rounded-sm pb-4 text-left outline-none"
                   >
-                    <span className="block h-0.5 w-full bg-foreground/20 transition-colors duration-(--dur-base) group-hover:bg-foreground/50">
+                    <span
+                      aria-hidden="true"
+                      className="truncate text-sm font-medium opacity-0 transition-opacity duration-(--dur-base) group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:hidden ultrawide:text-lg"
+                    >
+                      {f.title}
+                    </span>
+                    <span className="block h-1 w-full shrink-0 origin-bottom overflow-hidden rounded-full bg-foreground/30 transition-[scale,background-color] duration-(--dur-base) group-hover:scale-y-200 group-hover:bg-foreground/50 group-focus-visible:scale-y-200 group-focus-visible:ring-3 group-focus-visible:ring-ring">
                       {i < index ? <span className="block h-full bg-foreground" /> : null}
                       {on ? (
                         <span

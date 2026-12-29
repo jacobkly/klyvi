@@ -12,7 +12,7 @@ import { metadata as top100Films } from "./(app)/explore/top-100-films/page";
 import { metadata as top100Tv } from "./(app)/explore/top-100-tv/page";
 import { metadata as privacy } from "./(app)/privacy/page";
 import { metadata as terms } from "./(app)/terms/page";
-import { metadata as landing } from "./page";
+import { metadata as landing } from "./(landing)/page";
 
 // #115: with www as the main address, every public page names its own
 // canonical URL there (metadataBase supplies the host).

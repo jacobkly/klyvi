@@ -3,9 +3,7 @@ import Image from "next/image";
 import { tmdbImage } from "@/lib/tmdb-image";
 import { cn } from "@/lib/utils";
 
-import { FILMS } from "./films";
-
-const TWENTY = FILMS.slice(0, 20);
+import { WALL } from "./films";
 
 /**
  * How Klyvi starts, in one look: a wall of twenty posters. Nothing to press.
@@ -22,7 +20,7 @@ export function Twenty({ className }: { className?: string }) {
         className
       )}
     >
-      {TWENTY.map((f) => (
+      {WALL.map((f) => (
         <li key={f.tmdbId} className="relative aspect-[2/3]">
           <Image
             src={tmdbImage(f.posterPath)!}

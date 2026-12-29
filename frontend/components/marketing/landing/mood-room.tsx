@@ -1,30 +1,41 @@
 "use client";
 
 import Link from "next/link";
+import * as React from "react";
 
 import { useCardSwipe } from "@/components/find/use-card-swipe";
 import { ReasonChips } from "@/components/klyvi/reason-chips";
 import { Button } from "@/components/ui/button";
 import { mediaHref } from "@/lib/media-href";
+import { formatRuntime } from "@/lib/mock-media";
 import { cn } from "@/lib/utils";
 
 import { COPY } from "./copy";
-import { MOODS } from "./films";
+import { MOODS, picksFor, type LandingMood } from "./films";
 import { DISPLAY } from "./hero-words";
 import { StillStack } from "./still-art";
-import { useTryIt } from "./use-try-it";
 
 const NARROW = cn(DISPLAY, "font-stretch-[62%]");
 const LINE = "text-4xl leading-tight font-semibold lg:text-6xl ultrawide:text-8xl";
 
 /**
- * Direction C's demo, a room lit by the pick. It reads as one sentence:
- * tonight I'm in the mood for this, then the film. The still behind it is the
- * picture, so there is no poster. The moods and picks are Find next's own.
+ * The working demo, a room lit by the pick. It reads as one sentence: tonight
+ * I'm in the mood for this, then the film and what it is about. The still behind
+ * it is the picture, so there is no poster. The moods are Find next's own.
  */
 export function MoodRoom() {
-  const { mood, setMood, picks, pick, index, dir, goTo, length } = useTryIt();
+  const [mood, setMood] = React.useState<LandingMood>("any");
+  const [index, setIndex] = React.useState(0);
+  const [dir, setDir] = React.useState<1 | -1>(1);
+  const picks = picksFor(mood);
+  const pick = picks[index];
   const following = (index + 1) % picks.length;
+
+  function goTo(next: number) {
+    if (next < 0 || next >= picks.length) return;
+    setDir(next > index ? 1 : -1);
+    setIndex(next);
+  }
   const { cardRef, swipe } = useCardSwipe({
     canPrev: index > 0,
     canNext: index < picks.length - 1,
@@ -52,7 +63,11 @@ export function MoodRoom() {
                   key={m.id}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setMood(m.id)}
+                  onClick={() => {
+                    setMood(m.id);
+                    setIndex(0);
+                    setDir(1);
+                  }}
                   className={cn(
                     NARROW,
                     LINE,
@@ -93,9 +108,12 @@ export function MoodRoom() {
                 </Link>
               </h3>
               <p data-numeric className="mt-4 text-base text-foreground/80 ultrawide:text-2xl">
-                {pick.year}, {length}
+                {pick.year}, {formatRuntime(pick.runtime!)}
               </p>
-              <ReasonChips reasons={pick.reasons.slice(0, 1)} size="lg" className="mt-4" />
+              <p className="mt-4 max-w-lg text-lg text-pretty ultrawide:max-w-3xl ultrawide:text-2xl">
+                {pick.overview}
+              </p>
+              <ReasonChips reasons={pick.reasons.slice(0, 3)} size="lg" className="mt-6" />
             </div>
           </div>
           <Button
