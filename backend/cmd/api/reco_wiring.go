@@ -22,6 +22,7 @@ type recoSides struct {
 	related     *reco.RelatedKeywords
 	walk        *reco.WalkGraph
 	coLiked     reco.CoLikedSource
+	people      reco.PeopleSource
 }
 
 // newRecoOrchestrator wires the tier cascade to the DB-backed adapters and
@@ -38,6 +39,7 @@ func newRecoOrchestrator(dbConn *sqlx.DB, catalog reco.CatalogRepository, cfg re
 		WithTier1(reco.NewTier1(cfg).WithIDF(idf).
 			WithFacts(sides.facts).WithCrew(sides.crew).WithRelatedKeywords(sides.related).
 			WithWalk(sides.walk).WithCoLiked(sides.coLiked)).
+		WithPeople(sides.people).
 		WithTier2(reco.NewTier2(cfg, newProfileAdapter(dbConn)).WithIDF(idf).
 			WithFacts(sides.facts).WithCrew(sides.crew).WithRelatedKeywords(sides.related).
 			WithWalk(sides.walk).WithCoLiked(sides.coLiked))

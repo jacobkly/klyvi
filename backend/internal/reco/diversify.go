@@ -65,7 +65,9 @@ func MMRReorderWithin(scored []Scored, k int, lambda float64, bound TypeBound) [
 // far it would pull the feed's genre mix from the calibration target. The
 // first pick pays too, so a user whose likes are mostly comedy opens on one.
 // The cost of a pick depends only on the picks before it, so the order stays
-// prefix-stable.
+// prefix-stable. So does the limit on one liked person's bonus, which counts
+// for personCap titles in every personCapWindow places from the top. Their
+// other titles compete on their own score.
 func MMRReorderCalibrated(scored []Scored, k int, lambda float64, bound TypeBound, cal Calibration) []Scored {
 	if len(scored) == 0 || k <= 0 {
 		return nil
@@ -109,6 +111,7 @@ func MMRReorderCalibrated(scored []Scored, k int, lambda float64, bound TypeBoun
 
 	selected := make([]Scored, 0, k)
 	var tvPicked, moviePicked int
+	raised := map[int]int{} // picks so far each liked person gave a bonus
 	pick := func(idx int) {
 		taken[idx] = true
 		selected = append(selected, scored[idx])
@@ -120,6 +123,9 @@ func MMRReorderCalibrated(scored []Scored, k int, lambda float64, bound TypeBoun
 			tvPicked++
 		} else {
 			moviePicked++
+		}
+		for _, l := range scored[idx].raisedBy {
+			raised[l.person]++
 		}
 		if len(selected) == k {
 			return
@@ -141,6 +147,19 @@ func MMRReorderCalibrated(scored []Scored, k int, lambda float64, bound TypeBoun
 			return tvPicked < shareOf(bound.TV, n)
 		}
 		return moviePicked < shareOf(bound.Movie, n)
+	}
+
+	// score is candidate i's score without the bonus of anyone who already
+	// had their share of titles, so one prolific person cannot fill the feed.
+	score := func(i int) float64 {
+		limit := personCap * (len(selected)/personCapWindow + 1)
+		v := scored[i].Score
+		for _, l := range scored[i].raisedBy {
+			if raised[l.person] >= limit {
+				v -= l.amount
+			}
+		}
+		return v
 	}
 
 	// First pick: highest score among the types with room (input is already
@@ -171,7 +190,7 @@ func MMRReorderCalibrated(scored []Scored, k int, lambda float64, bound TypeBoun
 			if taken[i] {
 				continue
 			}
-			mmr := lambda*scored[i].Score - (1-lambda)*maxSim[i] - cost(i)
+			mmr := lambda*score(i) - (1-lambda)*maxSim[i] - cost(i)
 			if mmr > fallbackMMR {
 				fallbackMMR = mmr
 				fallback = i

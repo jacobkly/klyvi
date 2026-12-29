@@ -147,6 +147,7 @@ func main() {
 	recoCfg.CalibrationWeight = cfg.Reco.CalibrationWeight
 	recoCfg.FactWeight = cfg.Reco.FactWeight
 	recoCfg.CrewWeight = cfg.Reco.CrewWeight
+	recoCfg.CastWeight = cfg.Reco.CastWeight
 	recoCfg.RelatedKeywordWeight = cfg.Reco.RelatedKeywordWeight
 	recoCfg.WalkWeight = cfg.Reco.WalkWeight
 	recoCfg.WalkBeta = cfg.Reco.WalkBeta
@@ -232,6 +233,10 @@ func main() {
 		sides.coLiked = coliked.NewRepository(dbConn)
 	}
 
+	// Liked people are read per request, so a new favorite counts at once.
+	peopleRepo := people.NewRepository(dbConn)
+	sides.people = peopleRepo
+
 	recoOrchestrator := newRecoOrchestrator(dbConn, recoCatalog, recoCfg, featureIDF, sides).
 		WithReasonIDF(featureTables).
 		WithFeedCache(feedCache)
@@ -274,7 +279,6 @@ func main() {
 
 	// The raw client: a person is stored in Postgres, and their long payload
 	// would only push titles out of the shared cache.
-	peopleRepo := people.NewRepository(dbConn)
 	peopleService := people.NewService(tmdbClient, peopleRepo)
 
 	r := router.New(router.Services{

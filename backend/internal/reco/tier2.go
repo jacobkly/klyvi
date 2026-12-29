@@ -99,7 +99,7 @@ func (t *Tier2) Score(ctx context.Context, u *UserContext, cands []Candidate) ([
 			score += t.cfg.WalkWeight * walk[i]
 		}
 		score += t.cfg.CoLikedWeight * co[c.MediaID]
-		if score <= 0 {
+		if score <= 0 && !u.People.has(c.MediaID) {
 			continue
 		}
 
@@ -109,6 +109,7 @@ func (t *Tier2) Score(ctx context.Context, u *UserContext, cands []Candidate) ([
 			Reasons:   topReasons(c.Features, profile.KeywordWeights, profile.GenreWeights),
 		})
 	}
+	out = u.People.lift(t.cfg, side.crew, out)
 
 	sort.Slice(out, func(i, j int) bool { return out[i].Score > out[j].Score })
 	return out, nil

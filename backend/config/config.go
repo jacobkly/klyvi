@@ -48,6 +48,11 @@ type ConfReco struct {
 	// loaded at all. The index costs about 3 MB.
 	CrewWeight float64 `env:"RECO_CREW_WEIGHT,default=0.8"`
 
+	// CastWeight lifts the other titles of people the user likes: their
+	// favorite people, and the cast and crew who recur in titles they liked.
+	// 0 is off, and then no person is ever read.
+	CastWeight float64 `env:"RECO_CAST_WEIGHT,default=0"`
+
 	// RelatedKeywordWeight gives partial credit for keywords that often tag
 	// the same titles as the user's liked keywords. 0 is off, and then the
 	// keyword counts are not loaded at all.

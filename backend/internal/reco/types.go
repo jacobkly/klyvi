@@ -81,11 +81,16 @@ type Scored struct {
 	Candidate
 	Score   float64  `json:"score"`
 	Reasons []Reason `json:"reasons"`
+	// raisedBy is what each liked person added to Score. The rerank counts
+	// it for only a few titles a person (see personCap).
+	raisedBy []personLift
 }
 
 // Reason is a single explainability token attached to a Scored item.
 // Kind "because" names a title the user rated highly that the pick shares
 // keywords with: ID is that title's TMDB id and Name its title, always set.
+// Kind "person" names someone the user likes who worked on the pick: ID is
+// their TMDB person id and Name their name, always set.
 // Otherwise Kind is "keyword" or "genre"; ID is the TMDB feature id; Name is the
 // human-readable label resolved server-side from the movies cache (empty
 // when the catalog doesn't carry the name for that id — frontend can
@@ -112,6 +117,9 @@ type UserContext struct {
 	Liked        []SignalItem
 	Disliked     []SignalItem
 	SeenMediaIDs map[int]bool
+	// People are the people the user likes and their titles, nil when the
+	// people term is off.
+	People *PeopleMatches
 }
 
 // Config holds the tunable constants used by the signal pipeline and
@@ -190,6 +198,17 @@ type Config struct {
 	// plotScore), 0 to 1 before the weight. Titles without a plot vector
 	// score the same at any weight. 0 turns it off.
 	PlotWeight float64
+
+	// CastWeight lifts the titles of people the user likes: their favorites,
+	// and the cast and crew who recur in titles they liked. Those titles also
+	// join the pool, sharing a genre or keyword or not. A favorite adds up to
+	// this share of the pool's best score. 0 turns it off.
+	CastWeight float64
+	// CastTop is how deep in a liked title's billing a cast member counts.
+	CastTop int
+	// CastMinTitles is how many liked titles someone must be in to count
+	// without being a favorite.
+	CastMinTitles int
 }
 
 // DefaultConfig is the starting point. All values are tunable via
@@ -212,6 +231,8 @@ func DefaultConfig() Config {
 		QualityFloorVotes: 25,
 		WalkBeta:          0.5,
 		CoLikedShrink:     10,
+		CastTop:           5,
+		CastMinTitles:     3,
 		GenreWeight:       0.2,
 		KeywordWeight:     0.9,
 		EraWeight:         0.1,

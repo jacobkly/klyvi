@@ -104,6 +104,10 @@ type Orchestrator struct {
 	// reasonIDF weighs the keywords a "because" reason is chosen by. It is
 	// loaded whether or not scoring uses IDF. nil counts every keyword the same.
 	reasonIDF *MediaIDF
+
+	// people finds the people a user likes and their titles. It is read only
+	// when cfg.CastWeight is above 0.
+	people PeopleSource
 }
 
 func NewOrchestrator(catalog CatalogRepository, signal SignalRepository, seen SeenRepository, cfg Config) *Orchestrator {
@@ -128,6 +132,9 @@ func (o *Orchestrator) WithFeedCache(c *FeedCache) *Orchestrator { o.cache = c; 
 
 // WithReasonIDF sets the IDF tables "because you liked" reasons are weighed by.
 func (o *Orchestrator) WithReasonIDF(idf *MediaIDF) *Orchestrator { o.reasonIDF = idf; return o }
+
+// WithPeople sets where the people term reads liked people and their titles.
+func (o *Orchestrator) WithPeople(src PeopleSource) *Orchestrator { o.people = src; return o }
 
 // Wait blocks until every scorer's background writes finish.
 func (o *Orchestrator) Wait() {
@@ -242,7 +249,9 @@ func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMed
 	var (
 		interactions []InteractionRow
 		seen         map[int]bool
+		favorites    []int
 	)
+	followPeople := o.people != nil && cfg.CastWeight > 0
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() (err error) {
 		interactions, err = o.signal.ListByUser(gctx, userID, 0)
@@ -252,6 +261,12 @@ func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMed
 		seen, err = o.seen.SeenMediaIDs(gctx, userID)
 		return err
 	})
+	if followPeople {
+		g.Go(func() (err error) {
+			favorites, err = o.people.FavoriteIDs(gctx, userID)
+			return err
+		})
+	}
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
@@ -276,13 +291,33 @@ func (o *Orchestrator) rank(ctx context.Context, userID uuid.UUID, media FeedMed
 	// stable — every page ranks the same pool, and MMR's greedy selection is
 	// prefix-stable, so page 2 continues page 1 without dupes.
 	var cands []Candidate
-	if inMood {
-		cands, err = BuildMoodPool(ctx, o.catalog, user.Liked, cfg, rule)
-	} else {
-		cands, err = BuildCandidatePool(ctx, o.catalog, user.Liked, cfg)
+	draw, dctx := errgroup.WithContext(ctx)
+	draw.Go(func() (err error) {
+		if inMood {
+			cands, err = BuildMoodPool(dctx, o.catalog, user.Liked, cfg, rule)
+		} else {
+			cands, err = BuildCandidatePool(dctx, o.catalog, user.Liked, cfg)
+		}
+		return err
+	})
+	// A user with no liked titles is on the popular feed, which has no scores
+	// for a person to lift.
+	if followPeople && len(user.Liked) > 0 {
+		draw.Go(func() (err error) {
+			user.People, err = LoadPeople(dctx, o.people, user.Liked, favorites, seen, cfg)
+			return err
+		})
 	}
-	if err != nil {
+	if err := draw.Wait(); err != nil {
 		return nil, err
+	}
+	if user.People != nil {
+		if cands, err = AddPersonTitles(ctx, o.catalog, cands, user.People, seen); err != nil {
+			return nil, err
+		}
+		if inMood {
+			cands = keepFitting(cands, rule)
+		}
 	}
 
 	filtered := cands[:0]

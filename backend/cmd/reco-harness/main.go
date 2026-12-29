@@ -34,6 +34,7 @@ import (
 	"log"
 	"math/rand"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -45,6 +46,7 @@ import (
 	"klyvi-api/config"
 	"klyvi-api/internal/movies"
 	"klyvi-api/internal/opendata"
+	"klyvi-api/internal/people"
 	"klyvi-api/internal/platform/db"
 	"klyvi-api/internal/plots"
 	"klyvi-api/internal/reco"
@@ -70,6 +72,10 @@ func main() {
 	calibration := flag.Float64("calibration", -1, "override reco CalibrationWeight, the genre calibration cost (0 is off)")
 	factWeight := flag.Float64("facts", -1, "override reco FactWeight, the Wikidata fact overlap term (0 is off)")
 	crewWeight := flag.Float64("crew", -1, "override reco CrewWeight, the crew overlap term (0 is off)")
+	castWeight := flag.Float64("cast", -1, "override reco CastWeight, the titles of liked people (0 is off)")
+	castTop := flag.Int("cast-top", -1, "override reco CastTop, how deep in the billing a cast member counts")
+	castMin := flag.Int("cast-min", -1, "override reco CastMinTitles, the liked titles someone must recur in")
+	seededOnly := flag.Bool("seeded-only", false, "evaluate only the users this run seeds, not the other users in the DB")
 	relatedWeight := flag.Float64("related", -1, "override reco RelatedKeywordWeight, the related-keyword term (0 is off)")
 	walkWeight := flag.Float64("walk", -1, "override reco WalkWeight, the random walk over keywords and cast (0 is off)")
 	walkBeta := flag.Float64("walk-beta", -1, "override reco WalkBeta, how hard the walk discounts famous titles")
@@ -133,6 +139,15 @@ func main() {
 	if *crewWeight >= 0 {
 		recoCfg.CrewWeight = *crewWeight
 	}
+	if *castWeight >= 0 {
+		recoCfg.CastWeight = *castWeight
+	}
+	if *castTop >= 0 {
+		recoCfg.CastTop = *castTop
+	}
+	if *castMin >= 0 {
+		recoCfg.CastMinTitles = *castMin
+	}
 	if *relatedWeight >= 0 {
 		recoCfg.RelatedKeywordWeight = *relatedWeight
 	}
@@ -145,10 +160,10 @@ func main() {
 	if *walkBeta >= 0 {
 		recoCfg.WalkBeta = *walkBeta
 	}
-	log.Printf("config: keyword=%.2f genre=%.2f era=%.2f neg=%.2f quality_floor=%d tv_share=%.2f calibration=%.2f facts=%.2f crew=%.2f related=%.2f walk=%.2f walk_beta=%.2f plot=%.2f",
+	log.Printf("config: keyword=%.2f genre=%.2f era=%.2f neg=%.2f quality_floor=%d tv_share=%.2f calibration=%.2f facts=%.2f crew=%.2f cast=%.2f cast_top=%d cast_min=%d related=%.2f walk=%.2f walk_beta=%.2f plot=%.2f",
 		recoCfg.KeywordWeight, recoCfg.GenreWeight, recoCfg.EraWeight,
 		recoCfg.NegativeSimWeight, recoCfg.QualityFloorVotes, recoCfg.TVShare, recoCfg.CalibrationWeight,
-		recoCfg.FactWeight, recoCfg.CrewWeight, recoCfg.RelatedKeywordWeight, recoCfg.WalkWeight, recoCfg.WalkBeta, recoCfg.PlotWeight)
+		recoCfg.FactWeight, recoCfg.CrewWeight, recoCfg.CastWeight, recoCfg.CastTop, recoCfg.CastMinTitles, recoCfg.RelatedKeywordWeight, recoCfg.WalkWeight, recoCfg.WalkBeta, recoCfg.PlotWeight)
 
 	// The Wikidata facts load whatever the weight, so -report can sweep it.
 	// A weight of 0 leaves every score as it was.
@@ -217,6 +232,7 @@ func main() {
 	catalog.cast = cast
 	catalog.walk = walk
 	catalog.plots = plotIndex
+	catalog.people = people.NewRepository(dbConn)
 
 	// Diagnostics: the size of the eligible candidate universe. A small or
 	// mainstream-only catalog caps recommendation quality regardless of the
@@ -256,12 +272,14 @@ func main() {
 		log.Println("idf: disabled by flag (raw-sum baseline)")
 	}
 
+	var seededIDs []uuid.UUID
 	if *syntheticUsers > 0 {
 		ids, err := seedSyntheticUsers(context.Background(), dbConn, catalog, *syntheticUsers, *syntheticLikes)
 		if err != nil {
 			log.Fatalf("seed synthetic: %v", err)
 		}
 		log.Printf("seeded %d synthetic users", len(ids))
+		seededIDs = append(seededIDs, ids...)
 	}
 
 	var seeded []seededTaste
@@ -271,6 +289,9 @@ func main() {
 			log.Fatalf("seed coherent tastes: %v", err)
 		}
 		log.Printf("seeded %d coherent-taste users", len(seeded))
+		for _, s := range seeded {
+			seededIDs = append(seededIDs, s.userID)
+		}
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
@@ -279,6 +300,9 @@ func main() {
 	users, err := listUsersWithSignal(ctx, dbConn, 10)
 	if err != nil {
 		log.Fatalf("list users: %v", err)
+	}
+	if *seededOnly {
+		users = slices.DeleteFunc(users, func(id uuid.UUID) bool { return !slices.Contains(seededIDs, id) })
 	}
 	if len(users) == 0 {
 		log.Println("no users with >=10 interactions; nothing to evaluate")
@@ -413,6 +437,9 @@ var (
 // relatedSweep is the related-keyword weights -report compares, 0 being off.
 var relatedSweep = []float64{0, 0.1, 0.2, 0.4, 0.8, 1.6}
 
+// castSweep is the liked people weights -report compares, 0 being off.
+var castSweep = []float64{0, 0.1, 0.2, 0.4, 0.8, 1.6}
+
 // crewSweep is the crew weights -report compares, 0 being off.
 var crewSweep = []float64{0, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2}
 
@@ -449,6 +476,14 @@ func reportVariants(cfg reco.Config, idf *reco.MediaIDF) []variant {
 		c := cfg
 		c.CrewWeight = w
 		out = append(out, variant{fmt.Sprintf("crew %.2f", w), c, idf})
+	}
+	for _, w := range castSweep {
+		if w == cfg.CastWeight {
+			continue
+		}
+		c := cfg
+		c.CastWeight = w
+		out = append(out, variant{fmt.Sprintf("cast %.2f", w), c, idf})
 	}
 	for _, w := range relatedSweep {
 		if w == cfg.RelatedKeywordWeight {
@@ -629,6 +664,13 @@ func runUserLOO(ctx context.Context, dbConn *sqlx.DB, catalog *catalogAdapter, i
 		}
 	}
 
+	var favorites []int
+	if cfg.CastWeight > 0 {
+		if favorites, err = catalog.people.FavoriteIDs(ctx, userID); err != nil {
+			return userLOO{}, err
+		}
+	}
+
 	for _, hidden := range likes {
 		held := withoutUnit(interactions, hidden)
 		liked, disliked := reco.SplitLikedDisliked(reco.AggregateSignal(cfg, held))
@@ -643,10 +685,19 @@ func runUserLOO(ctx context.Context, dbConn *sqlx.DB, catalog *catalogAdapter, i
 		seen := seenIn(held)
 		own := hidden.feed()
 		tr := trialResult{hiddenType: hidden.MediaType}
-		if tr.mixedRank, tr.mixedTop, tr.mixedCalib, err = rankOf(ctx, scorer, feeds[reco.FeedAll], user, pools[reco.FeedAll], seen, hidden.MediaID); err != nil {
+		// The liked people come from the held-in likes alone, so the hidden
+		// title's own cast never points at it.
+		rank := func(feed reco.FeedMedia) (int, []int, float64, error) {
+			pool, err := catalog.withPeople(ctx, feeds[feed], user, favorites, pools[feed], seen)
+			if err != nil {
+				return 0, nil, 0, err
+			}
+			return rankOf(ctx, scorer, feeds[feed], user, pool, seen, hidden.MediaID)
+		}
+		if tr.mixedRank, tr.mixedTop, tr.mixedCalib, err = rank(reco.FeedAll); err != nil {
 			return userLOO{}, err
 		}
-		if tr.ownRank, tr.ownTop, tr.ownCalib, err = rankOf(ctx, scorer, feeds[own], user, pools[own], seen, hidden.MediaID); err != nil {
+		if tr.ownRank, tr.ownTop, tr.ownCalib, err = rank(own); err != nil {
 			return userLOO{}, err
 		}
 		res.trials = append(res.trials, tr)
@@ -857,6 +908,15 @@ func liveFeed(ctx context.Context, dbConn *sqlx.DB, catalog *catalogAdapter, idf
 	seen, err := seenMediaIDs(ctx, dbConn, userID)
 	if err != nil {
 		return nil, diag, fmt.Errorf("seen media ids: %w", err)
+	}
+	if cfg.CastWeight > 0 {
+		favorites, err := catalog.people.FavoriteIDs(ctx, userID)
+		if err != nil {
+			return nil, diag, err
+		}
+		if pool, err = catalog.withPeople(ctx, cfg, user, favorites, pool, seen); err != nil {
+			return nil, diag, fmt.Errorf("liked people: %w", err)
+		}
 	}
 	diag.pool = len(pool)
 	for _, c := range pool {

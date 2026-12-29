@@ -29,6 +29,24 @@ type catalogAdapter struct {
 	walk *reco.WalkGraph
 	// plots is each title's Wikipedia plot vector, put on its features.
 	plots *reco.PlotIndex
+	// people finds liked people and their titles, read only when the cast
+	// weight is above 0.
+	people reco.PeopleSource
+}
+
+// withPeople finds the people behind the user's likes and adds their titles to
+// the pool, as the orchestrator does. It changes nothing at a cast weight of 0.
+func (a *catalogAdapter) withPeople(ctx context.Context, cfg reco.Config, user *reco.UserContext, favorites []int, pool []reco.Candidate, seen map[int]bool) ([]reco.Candidate, error) {
+	user.People = nil
+	if cfg.CastWeight <= 0 || len(user.Liked) == 0 {
+		return pool, nil
+	}
+	m, err := reco.LoadPeople(ctx, a.people, user.Liked, favorites, seen, cfg)
+	if err != nil {
+		return nil, err
+	}
+	user.People = m
+	return reco.AddPersonTitles(ctx, a, pool, m, seen)
 }
 
 // tier1 is the scorer the harness evaluates, with every side index the
