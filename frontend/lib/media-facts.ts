@@ -16,6 +16,8 @@ import type { Credit } from "@/lib/types";
 export type Fact = {
   label: string;
   value: string | number | null;
+  /** A page on Klyvi the value opens. */
+  href?: string;
   links?: { label: string; href: string }[];
 };
 

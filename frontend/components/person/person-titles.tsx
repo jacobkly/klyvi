@@ -21,6 +21,7 @@ import {
   mineByTitle,
   PERSON_SORTS,
   ROLE_LABELS,
+  roleCounts,
   roleKinds,
   rolesText,
   titleKey,
@@ -34,6 +35,15 @@ import type { PersonTitle } from "@/lib/types";
 const FIRST_ROW = 6;
 
 const NONE: Map<string, Mine> = new Map();
+
+/** How many titles a tab holds, beside its name. */
+function Count({ n }: { n: number }) {
+  return (
+    <span data-numeric className="font-mono text-xs text-muted-foreground">
+      {n}
+    </span>
+  );
+}
 
 /** Everything the person made or was in that Klyvi holds: the main thing on
  *  their page. */
@@ -56,6 +66,7 @@ export function PersonTitles({
   );
 
   const kinds = roleKinds(titles);
+  const counts = roleCounts(titles);
   const shown = arrange(titles, tab, sort);
 
   return (
@@ -82,10 +93,12 @@ export function PersonTitles({
                   {/* The padding keeps the underline inside the scroller. */}
                   <div className="no-scrollbar overflow-x-auto overscroll-x-contain pb-1.5">
                     <TabsList variant="line" aria-label="What they did">
-                      <TabsTrigger value="all">All</TabsTrigger>
+                      <TabsTrigger value="all">
+                        All <Count n={counts.all} />
+                      </TabsTrigger>
                       {kinds.map((k) => (
                         <TabsTrigger key={k} value={k}>
-                          {ROLE_LABELS[k]}
+                          {ROLE_LABELS[k]} <Count n={counts[k]} />
                         </TabsTrigger>
                       ))}
                     </TabsList>

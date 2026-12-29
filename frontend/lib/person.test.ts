@@ -7,6 +7,7 @@ import {
   knownForLine,
   mineByTitle,
   personFacts,
+  roleCounts,
   roleKinds,
   rolesText,
   searchLine,
@@ -117,6 +118,64 @@ describe("personFacts", () => {
       personFacts(p, TODAY).find((f) => f.label === "Links")?.links?.map((l) => l.label);
     expect(links(P)).toEqual(["IMDb", "TMDB"]);
     expect(links({ ...P, imdbId: "../evil" })).toEqual(["TMDB"]);
+  });
+
+  const WORK = [
+    made(1, { title: "Hit", releaseDate: "2000-05-01", voteAverage: 8.24, voteCount: 900 }),
+    made(2, { title: "Debut", releaseDate: "1990-01-01", voteAverage: 6, voteCount: 80 }),
+    made(3, { title: "Fan Pick", releaseDate: "2010-01-01", voteAverage: 10, voteCount: 2 }),
+    made(4, { title: "Late Show", mediaType: "tv", releaseDate: "1980-01-01", voteAverage: 9, voteCount: 900, roles: [acting("Self - Guest")] }),
+    made(5, { title: "Lately", mediaType: "tv", releaseDate: "2025-01-01" }),
+    made(6, { title: "Later", releaseDate: "2028-01-01" }),
+    made(7, { title: "Soon", releaseDate: "2027-02-12" }),
+    made(8, { title: "Someday", releaseDate: null, year: null }),
+  ];
+  const withWork = (titles: PersonTitle[], titleCount = titles.length) => ({
+    ...P,
+    titles,
+    titleCount,
+  });
+  const fact = (p: Person, label: string) => {
+    const f = personFacts(p, TODAY).find((x) => x.label === label);
+    return f && [f.value, f.href];
+  };
+
+  it("sums up their work, leaving out talk shows and a handful of votes", () => {
+    const p = withWork(WORK);
+    expect(value(p, "Titles on Klyvi")).toBe("6 films, 2 series");
+    expect(fact(p, "Highest rated")).toEqual(["Hit (82 average)", "/movie/1"]);
+    expect(fact(p, "Oldest on Klyvi")).toEqual(["Debut (1990)", "/movie/2"]);
+    expect(fact(p, "Newest on Klyvi")).toEqual(["Lately (2025)", "/tv/5"]);
+    expect(fact(p, "Coming up")).toEqual(["Soon (12 Feb 2027)", "/movie/7"]);
+  });
+
+  it("counts one film as one film, and has nothing to compare it with", () => {
+    const p = withWork([WORK[0]]);
+    expect(value(p, "Titles on Klyvi")).toBe("1 film");
+    expect(personFacts(p, TODAY).map((f) => f.label)).not.toEqual(
+      expect.arrayContaining(["Highest rated"])
+    );
+    expect(fact(p, "Oldest on Klyvi")).toBeUndefined();
+    expect(fact(p, "Newest on Klyvi")).toBeUndefined();
+  });
+
+  it("claims no oldest or highest when the list was cut", () => {
+    const p = withWork(WORK, 230);
+    expect(value(p, "Titles on Klyvi")).toBe(230);
+    for (const label of ["Highest rated", "Oldest on Klyvi", "Newest on Klyvi", "Coming up"]) {
+      expect(fact(p, label)).toBeUndefined();
+    }
+  });
+});
+
+describe("roleCounts", () => {
+  it("counts a title once in each kind of work", () => {
+    const titles = [
+      made(1, { roles: [acting("Cobb"), acting("Dom"), { kind: "crew", name: "Producer" }] }),
+      made(2, { roles: [acting("Noah")] }),
+      made(3),
+    ];
+    expect(roleCounts(titles)).toEqual({ all: 3, acting: 2, directing: 0, writing: 0, crew: 1 });
   });
 });
 

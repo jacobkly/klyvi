@@ -261,8 +261,8 @@ export function MobileSearch({
               type="search"
               autoFocus
               enterKeyHint="search"
-              aria-label="Search films, series and people"
-              placeholder="Titles and people"
+              aria-label="Search films, shows, actors and directors"
+              placeholder="Film, show or actor"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {

@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
  *  measures the text once it is on the page. */
 const FOUR_LINES = 180;
 
-/** A bio cut to four lines, with Read more only when there is more. */
+/** A bio cut to four lines, with Read more only when there is more. While it
+ *  is cut its paragraphs run together, or the cut can land on a blank line and
+ *  leave the dots alone on it. */
 export function PersonBio({ name, text }: { name: string; text: string }) {
   const ref = React.useRef<HTMLParagraphElement>(null);
   const id = React.useId();
@@ -31,10 +33,10 @@ export function PersonBio({ name, text }: { name: string; text: string }) {
         className={
           open
             ? "max-w-[65ch] text-sm leading-relaxed whitespace-pre-line text-foreground/90"
-            : "line-clamp-4 max-w-[65ch] text-sm leading-relaxed whitespace-pre-line text-foreground/90"
+            : "line-clamp-4 max-w-[65ch] text-sm leading-relaxed text-foreground/90"
         }
       >
-        {text}
+        {open ? text : text.replace(/\s*\n\s*/g, " ")}
       </p>
       {cut ? (
         <Button

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,16 @@ function MetadataList({
               )}
               data-numeric={typeof i.value === "number" || undefined}
             >
-              {i.value}
+              {i.href ? (
+                <Link
+                  href={i.href}
+                  className="hit-44 relative rounded-sm underline decoration-foreground/30 underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {i.value}
+                </Link>
+              ) : (
+                i.value
+              )}
             </dd>
           )}
         </div>

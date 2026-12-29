@@ -53,6 +53,7 @@ import { searchLine } from "@/lib/person";
 import type { SearchResults } from "@/lib/api/map";
 import type { MediaSummary, PersonResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useIsPhone } from "@/lib/use-is-phone";
 
 type ResultTab = "all" | "movie" | "tv" | "person";
 
@@ -156,6 +157,7 @@ export function ExploreClient({
   /** Bumped by the error state's Try again to rerun the same query. */
   const [retryNonce, setRetryNonce] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const isPhone = useIsPhone();
 
   React.useEffect(() => {
     if (autofocus) inputRef.current?.focus();
@@ -266,8 +268,11 @@ export function ExploreClient({
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Titles and people"
-            aria-label="Search films, TV, and people"
+            // The phone field is too narrow for the long hint.
+            placeholder={
+              isPhone ? "Film, show or actor" : "Search for a film, show, actor or director"
+            }
+            aria-label="Search films, shows, actors and directors"
             className="h-11 pr-11 pl-10 text-base max-lg:rounded-full"
           />
           {query ? (

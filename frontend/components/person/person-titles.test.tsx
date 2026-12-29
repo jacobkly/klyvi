@@ -78,13 +78,13 @@ describe("PersonTitles", () => {
   it("splits by what they did, and names only that", async () => {
     show(TITLES);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "All",
-      "Acting",
-      "Directing",
-      "Writing",
-      "Other crew",
+      "All 4",
+      "Acting 1",
+      "Directing 1",
+      "Writing 1",
+      "Other crew 1",
     ]);
-    await userEvent.click(screen.getByRole("tab", { name: "Other crew" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Other crew 1" }));
     expect(shown()).toEqual(["/movie/1"]);
     expect(screen.getByText("Producer")).toBeInTheDocument();
   });

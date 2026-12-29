@@ -16,6 +16,16 @@ describe("PersonBio", () => {
     expect(screen.getByRole("button", { name: "Read more" })).toBeInTheDocument();
   });
 
+  it("runs paragraphs together while cut, so the cut never lands on a blank line", async () => {
+    const text = `${"One. ".repeat(40).trim()}\n\n${"Two. ".repeat(40).trim()}`;
+    render(<PersonBio name="Ann Lee" text={text} />);
+    const bio = () => screen.getByText(/^One\./).textContent;
+    expect(bio()).not.toContain("\n");
+    expect(bio()).toContain("One. Two.");
+    await userEvent.click(screen.getByRole("button", { name: "Read more" }));
+    expect(bio()).toBe(text);
+  });
+
   it("offers nothing more for a short one", () => {
     render(<PersonBio name="Ann Lee" text="An actor." />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();

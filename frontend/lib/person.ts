@@ -1,4 +1,5 @@
 import { present, shortDate, type Fact } from "@/lib/media-facts";
+import { mediaHref } from "@/lib/media-href";
 import type {
   LibraryEntry,
   Person,
@@ -57,13 +58,56 @@ export function personFacts(p: Person, today: string): Fact[] {
     { label: "Died", value: aged(died) },
     { label: "Birthplace", value: p.birthplace },
     { label: "Known for", value: field(p.knownFor) ? p.knownFor : null },
-    { label: "Titles on Klyvi", value: p.titleCount || null },
+    ...workFacts(p, today),
     {
       label: "Also known as",
       value: p.alsoKnownAs.slice(0, OTHER_NAMES).join(", ") || null,
     },
     { label: "Links", value: null, links },
   ]);
+}
+
+/** "31 films, 7 series". */
+function countText(titles: PersonTitle[]): string | null {
+  const films = titles.filter((t) => t.mediaType === "movie").length;
+  const series = titles.length - films;
+  const parts = [
+    films > 0 ? `${films} ${films === 1 ? "film" : "films"}` : null,
+    series > 0 ? `${series} series` : null,
+  ];
+  return parts.filter(Boolean).join(", ") || null;
+}
+
+/**
+ * Their work in a few lines, from the titles Klyvi holds. A talk show or an
+ * awards night isn't their work, so it is counted and nothing more. When the
+ * API sent only part of the list, the rest can't be known, so just the count.
+ */
+function workFacts(p: Person, today: string): Fact[] {
+  const label = "Titles on Klyvi";
+  if (p.titleCount > p.titles.length) return [{ label, value: p.titleCount }];
+
+  const work = p.titles.filter((t) => !asThemselves(t));
+  const day = (t: PersonTitle) => t.releaseDate?.slice(0, 10) ?? "";
+  const dated = arrange(work, "all", "oldest").filter((t) => t.releaseDate != null);
+  const out = dated.filter((t) => day(t) <= today);
+  const next = dated.find((t) => day(t) > today);
+  const rated = arrange(work, "all", "rated").filter(
+    (t) => t.voteAverage != null && t.voteCount >= ENOUGH_VOTES
+  );
+  const about = (name: string, t: PersonTitle | undefined, detail: string | null): Fact[] =>
+    t && detail ? [{ label: name, value: `${t.title} (${detail})`, href: mediaHref(t) }] : [];
+  // The best or the oldest of one title says nothing.
+  const oldest = out.length > 1 ? out[0] : undefined;
+  const newest = out.length > 1 ? out[out.length - 1] : undefined;
+  const best = rated.length > 1 ? rated[0] : undefined;
+  return [
+    { label, value: countText(p.titles) },
+    ...about("Highest rated", best, `${Math.round((best?.voteAverage ?? 0) * 10)} average`),
+    ...about("Oldest on Klyvi", oldest, oldest ? day(oldest).slice(0, 4) : null),
+    ...about("Newest on Klyvi", newest, newest ? day(newest).slice(0, 4) : null),
+    ...about("Coming up", next, shortDate(next?.releaseDate ?? null)),
+  ];
 }
 
 // ---------- their titles ----------
@@ -81,6 +125,19 @@ export type RoleTab = "all" | RoleKind;
 export function roleKinds(titles: PersonTitle[]): RoleKind[] {
   const has = new Set(titles.flatMap((t) => t.roles.map((r) => r.kind)));
   return (Object.keys(ROLE_LABELS) as RoleKind[]).filter((k) => has.has(k));
+}
+
+/** How many titles each tab holds. */
+export function roleCounts(titles: PersonTitle[]): Record<RoleTab, number> {
+  const count = (k: RoleKind) =>
+    titles.filter((t) => t.roles.some((r) => r.kind === k)).length;
+  return {
+    all: titles.length,
+    acting: count("acting"),
+    directing: count("directing"),
+    writing: count("writing"),
+    crew: count("crew"),
+  };
 }
 
 export const PERSON_SORTS = {

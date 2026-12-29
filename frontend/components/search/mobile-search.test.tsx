@@ -28,7 +28,7 @@ function results() {
 }
 
 function field() {
-  return screen.getByRole("searchbox", { name: "Search films, series and people" });
+  return screen.getByRole("searchbox", { name: "Search films, shows, actors and directors" });
 }
 
 describe("MobileSearch", () => {

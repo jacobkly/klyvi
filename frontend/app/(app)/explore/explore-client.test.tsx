@@ -128,8 +128,8 @@ describe("ExploreClient search", () => {
 
   it("has a short placeholder that fits a phone, and a full name", () => {
     render(<ExploreClient />);
-    const box = screen.getByRole("textbox", { name: "Search films, TV, and people" });
-    expect(box).toHaveAttribute("placeholder", "Titles and people");
+    const box = screen.getByRole("textbox", { name: "Search films, shows, actors and directors" });
+    expect(box).toHaveAttribute("placeholder", "Search for a film, show, actor or director");
     expect(screen.getByText("Find a title or a person, or browse the catalog.")).toBeInTheDocument();
   });
 
@@ -147,7 +147,7 @@ describe("ExploreClient search", () => {
       ],
     });
     render(<ExploreClient />);
-    const box = screen.getByRole("textbox", { name: "Search films, TV, and people" });
+    const box = screen.getByRole("textbox", { name: "Search films, shows, actors and directors" });
     await userEvent.type(box, "christopher nolan");
 
     const person = await screen.findByRole("link", { name: /Christopher Nolan/ });
@@ -172,7 +172,7 @@ describe("ExploreClient search", () => {
     render(<ExploreClient />);
 
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Search films, TV, and people" }),
+      screen.getByRole("textbox", { name: "Search films, shows, actors and directors" }),
       "parasite"
     );
     expect(await screen.findByText("Search is not responding.")).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe("ExploreClient search", () => {
       .mockResolvedValueOnce(results("Parasite"))
       .mockReturnValueOnce(new Promise(() => {}));
     render(<ExploreClient />);
-    const box = screen.getByRole("textbox", { name: "Search films, TV, and people" });
+    const box = screen.getByRole("textbox", { name: "Search films, shows, actors and directors" });
 
     await userEvent.type(box, "parasite");
     expect(await screen.findAllByText("Parasite")).not.toHaveLength(0);
@@ -203,7 +203,7 @@ describe("ExploreClient search", () => {
     render(<ExploreClient initialQuery="dune" />);
 
     expect(
-      screen.getByRole("textbox", { name: "Search films, TV, and people" })
+      screen.getByRole("textbox", { name: "Search films, shows, actors and directors" })
     ).toHaveValue("dune");
     expect(await screen.findAllByText("Dune")).not.toHaveLength(0);
     expect(search).toHaveBeenCalledWith("dune", "multi", expect.anything());
@@ -215,7 +215,7 @@ describe("ExploreClient search", () => {
     render(<ExploreClient />);
 
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Search films, TV, and people" }),
+      screen.getByRole("textbox", { name: "Search films, shows, actors and directors" }),
       "parasite"
     );
     await screen.findAllByText("Parasite");
@@ -224,7 +224,7 @@ describe("ExploreClient search", () => {
     );
 
     await userEvent.clear(
-      screen.getByRole("textbox", { name: "Search films, TV, and people" })
+      screen.getByRole("textbox", { name: "Search films, shows, actors and directors" })
     );
     await waitFor(() => expect(window.location.search).toBe(""));
   });
