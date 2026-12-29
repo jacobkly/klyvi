@@ -1,34 +1,16 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Compass, House, Library, Search, Sparkles, type LucideIcon } from "lucide-react";
 
 import { KlyviMark } from "@/components/klyvi/klyvi-mark";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { markPopUp } from "@/lib/last-picks";
 import { isActive } from "@/lib/nav";
 import { modifierLabel, useIsMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "./user-menu";
-
-// Only loaded when someone opens the pop-up, so the shell stays light.
-const FindClient = dynamic(
-  () => import("@/app/(app)/find/find-client").then((m) => m.FindClient),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="p-6">
-        <Skeleton className="h-8 w-2/3 rounded-lg" />
-        <Skeleton className="mt-4 h-40 w-full rounded-lg" />
-      </div>
-    ),
-  }
-);
 
 const ITEM =
   "flex size-11 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30";
@@ -55,38 +37,13 @@ function Tip({ label, children }: { label: React.ReactNode; children: React.Reac
 /**
  * Desktop navigation signed in: a short pill at the top left, no taller than
  * what it holds. Klyvi, then the pages and search, then the account. Find
- * next is the one violet control, and it opens as a pop-up over the page
- * you are on, so asking for a pick never loses your place. Past 1080p only
- * its place changes: it leaves the window edge and docks beside the page
- * column. Phones keep the bottom tab bar.
+ * next is the one violet control. Past 1080p only the pill's place changes:
+ * it leaves the window edge and docks beside the page column. Phones keep
+ * the bottom tab bar.
  */
 function LeftRail({ onOpenSearch }: { onOpenSearch: () => void }) {
   const pathname = usePathname();
   const isMac = useIsMac();
-  // Tied to the page it was opened on, so following a link out of the
-  // pop-up (More about it) closes it without an effect.
-  const [openAt, setOpenAt] = React.useState<string | null>(null);
-  const findOpen = openAt === pathname;
-  // Leaving the page closes it for good, so a later visit starts without it.
-  const [lastPath, setLastPath] = React.useState(pathname);
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    if (openAt === lastPath) setOpenAt(null);
-  }
-  // Except on the way Back to it: the pop-up reopens on the pick you left.
-  React.useEffect(() => {
-    const onPop = () => {
-      if (window.history.state?.findOpen === true) {
-        setOpenAt(window.location.pathname);
-      }
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-  const openFind = (open: boolean) => {
-    if (!open) markPopUp(false);
-    setOpenAt(open ? pathname : null);
-  };
   const onFind = isActive(pathname, "/find");
 
   const link = (href: string, label: string, Icon: LucideIcon) => {
@@ -129,25 +86,16 @@ function LeftRail({ onOpenSearch }: { onOpenSearch: () => void }) {
         <div className="flex flex-col items-center gap-2">
           {link(NAV[0].href, NAV[0].label, NAV[0].icon)}
           {link(NAV[1].href, NAV[1].label, NAV[1].icon)}
-          {onFind ? (
-            <Tip label="Find next">
-              <Link href="/find" aria-label="Find next" aria-current="page" className={findClass}>
-                <Sparkles aria-hidden="true" className="size-5" />
-              </Link>
-            </Tip>
-          ) : (
-            <Tip label="Find next">
-              <button
-                type="button"
-                aria-label="Find next"
-                aria-haspopup="dialog"
-                className={findClass}
-                onClick={() => openFind(true)}
-              >
-                <Sparkles aria-hidden="true" className="size-5" />
-              </button>
-            </Tip>
-          )}
+          <Tip label="Find next">
+            <Link
+              href="/find"
+              aria-label="Find next"
+              aria-current={onFind ? "page" : undefined}
+              className={findClass}
+            >
+              <Sparkles aria-hidden="true" className="size-5" />
+            </Link>
+          </Tip>
           {link(NAV[2].href, NAV[2].label, NAV[2].icon)}
           <Tip
             label={
@@ -175,13 +123,6 @@ function LeftRail({ onOpenSearch }: { onOpenSearch: () => void }) {
 
         <UserMenu side="right" align="end" />
       </nav>
-
-      <Dialog open={findOpen} onOpenChange={openFind}>
-        <DialogContent className="block max-h-[90dvh] overflow-y-auto p-0 transition-[max-width] duration-(--dur-base) sm:max-w-[min(48rem,calc(100%-2rem))] sm:has-[[data-wide]]:max-w-[min(64rem,calc(100%-2rem))] ultrawide:has-[[data-wide]]:max-w-6xl">
-          <DialogTitle className="sr-only">Find next</DialogTitle>
-          {findOpen ? <FindClient embedded /> : null}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

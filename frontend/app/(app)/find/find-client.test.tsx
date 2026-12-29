@@ -673,18 +673,18 @@ describe("FindClient", () => {
     });
   });
 
-  describe("as the desktop pop-up", () => {
+  describe("step by step", () => {
     const pickHeading = (name: string) =>
       screen.findByRole("heading", { level: 2, name });
 
-    async function showPopUp() {
-      render(<FindClient embedded />);
+    async function showPicks() {
+      render(<FindClient />);
       fireEvent.click(screen.getByRole("button", { name: /Find something/ }));
       await pickHeading("Memories of Murder");
     }
 
     it("marks the chosen mood and keeps one chosen", () => {
-      render(<FindClient embedded />);
+      render(<FindClient />);
       const slow = screen.getByRole("button", { name: "Slow burn" });
       expect(screen.getByRole("button", { name: "Anything" })).toHaveAttribute("aria-pressed", "true");
       fireEvent.click(slow);
@@ -693,42 +693,51 @@ describe("FindClient", () => {
     });
 
     it("turns Under 2 hours off for TV, and says why", () => {
-      render(<FindClient embedded />);
+      render(<FindClient />);
       fireEvent.click(screen.getByRole("button", { name: "TV" }));
       expect(screen.getByRole("button", { name: "Under 2 hours" })).toBeDisabled();
       expect(screen.getByText("Under 2 hours picks films only.")).toBeInTheDocument();
     });
 
-    it("adds no history entry, so Back still leaves the page behind it", async () => {
-      const pushState = vi.spyOn(window.history, "pushState");
-      await showPopUp();
-      expect(pushState).not.toHaveBeenCalled();
-      pushState.mockRestore();
-    });
-
-    it("reopens on the same pick, and starts fresh once the mood step is back", async () => {
-      await showPopUp();
+    it("comes back on the same pick, and starts fresh once the mood step is back", async () => {
+      await showPicks();
       fireEvent.keyDown(window, { key: "ArrowRight" });
       await pickHeading("Parasite");
       cleanup();
-      render(<FindClient embedded />);
+      render(<FindClient />);
       await pickHeading("Parasite");
 
       fireEvent.click(screen.getByRole("button", { name: "Change mood" }));
+      await screen.findByRole("group", { name: "Mood" });
       cleanup();
-      render(<FindClient embedded />);
+      render(<FindClient />);
       expect(screen.getByRole("group", { name: "Mood" })).toBeInTheDocument();
     });
 
+    it("lights the page with the mood you choose, then with the pick", async () => {
+      getFeed.mockResolvedValue([pick({ title: "Lit", backdropPath: "/pick.jpg" })]);
+      const { container } = render(<FindClient />);
+      const light = () =>
+        decodeURIComponent(
+          [...container.querySelectorAll<HTMLImageElement>("[data-slot=ambient-art] img")].at(-1)!.src
+        );
+      const anything = light();
+      fireEvent.click(screen.getByRole("button", { name: "Slow burn" }));
+      expect(light()).not.toBe(anything);
+      fireEvent.click(screen.getByRole("button", { name: /Find something/ }));
+      await pickHeading("Lit");
+      expect(light()).toContain("/pick.jpg");
+    });
+
     it("moves focus to the pick when it lands", async () => {
-      await showPopUp();
+      await showPicks();
       await waitFor(() =>
         expect(document.activeElement).toHaveAttribute("data-slot", "pick-panel")
       );
     });
 
     it("jumps to any pick in the set from its poster", async () => {
-      await showPopUp();
+      await showPicks();
       fireEvent.click(screen.getByRole("button", { name: "Pick 3: Mulholland Drive" }));
       await pickHeading("Mulholland Drive");
       expect(screen.getByRole("button", { name: "Pick 3: Mulholland Drive" })).toHaveAttribute("aria-current", "true");
@@ -740,7 +749,7 @@ describe("FindClient", () => {
     });
 
     it("records a click when you open More about it", async () => {
-      await showPopUp();
+      await showPicks();
       fireEvent.click(screen.getByRole("link", { name: "More about it" }));
       expect(queueSignal).toHaveBeenLastCalledWith(
         expect.objectContaining({ tmdbId: 11423, kind: "clicked" })
@@ -748,14 +757,14 @@ describe("FindClient", () => {
     });
 
     it("goes back to the moods from Change mood", async () => {
-      await showPopUp();
+      await showPicks();
       fireEvent.click(screen.getByRole("button", { name: "Change mood" }));
-      expect(screen.getByRole("group", { name: "Mood" })).toBeInTheDocument();
+      expect(await screen.findByRole("group", { name: "Mood" })).toBeInTheDocument();
     });
 
     it("says so when the feed fails", async () => {
       getFeed.mockRejectedValue(new Error("down"));
-      render(<FindClient embedded />);
+      render(<FindClient />);
       fireEvent.click(screen.getByRole("button", { name: /Find something/ }));
       expect(await screen.findByText("Could not get your recommendations.")).toBeInTheDocument();
     });

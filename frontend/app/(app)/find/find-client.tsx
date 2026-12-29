@@ -26,7 +26,7 @@ import {
   normalizeFindAdvanced,
 } from "@/lib/find-filters";
 import { queueSignal } from "@/lib/interactions-batch";
-import { markPopUp, rememberPicks, returningPicks } from "@/lib/last-picks";
+import { rememberPicks, returningPicks } from "@/lib/last-picks";
 import { dismissPick, ratePick, savePick } from "@/lib/pick-actions";
 import { mockFeed, mockInteractionCount, type RecoTier } from "@/lib/mock-reco";
 import { usePref } from "@/lib/local-prefs";
@@ -121,23 +121,14 @@ type Phase =
  * posters. Everything on screen, synopsis, runtime, and genres included,
  * comes from one /v1/reco/feed request.
  */
-export function FindClient({
-  simulate,
-  embedded = false,
-}: {
-  simulate?: string;
-  /** Inside the desktop pop-up: no page landmark or frame of its own, and no
-   *  history entry, since Back should leave the page behind it. */
-  embedded?: boolean;
-}) {
-  const Main = embedded ? "div" : "main";
+export function FindClient({ simulate }: { simulate?: string }) {
   const { user } = useSession();
   const router = useRouter();
   const mock = simulate != null;
 
   // Back from a title's page: the picks as they were left.
   const [returning] = React.useState(() =>
-    mock ? null : returningPicks(user?.id ?? null, embedded)
+    mock ? null : returningPicks(user?.id ?? null)
   );
   const [mood, setMood] = React.useState(returning?.mood ?? "any");
   const [media, setMedia] = usePref("findMedia");
@@ -171,25 +162,22 @@ export function FindClient({
   const topRef = React.useRef<HTMLElement>(null);
   const [dir, setDir] = React.useState<1 | -1>(1);
   // Each step replaces the last, focused button included, so focus moves to
-  // the new step rather than dropping out of the pop-up or back to the top.
+  // the new step rather than dropping back to the top.
   const panelRef = React.useRef<HTMLDivElement>(null);
   const shownPhase = React.useRef(phase.kind);
   React.useEffect(() => {
     if (shownPhase.current === phase.kind) return;
     shownPhase.current = phase.kind;
     panelRef.current?.focus({ preventScroll: true });
-    if (!embedded) window.scrollTo({ top: 0 });
-  }, [embedded, phase.kind]);
-  // Keep the picks for a return from a title's page, and note on a page the
-  // pop-up is over that it was showing them.
+    window.scrollTo({ top: 0 });
+  }, [phase.kind]);
+  // Keep the picks for a return from a title's page.
   const userId = user?.id ?? null;
   React.useEffect(() => {
-    if (mock) return;
-    if (embedded) markPopUp(phase.kind === "ready");
-    if (phase.kind !== "ready") return;
+    if (mock || phase.kind !== "ready") return;
     const { picks, index, reserve, size } = phase;
     rememberPicks({ userId, mood, count, picks, index, reserve, size });
-  }, [mock, embedded, userId, mood, count, phase]);
+  }, [mock, userId, mood, count, phase]);
 
   // Counts the picks that have left the set, so each departure brings the
   // next pick into full view.
@@ -230,7 +218,6 @@ export function FindClient({
   // than leaving Find. The entry keeps the same url, and Next's patched
   // pushState carries its own router state into it.
   React.useEffect(() => {
-    if (embedded) return;
     const onPop = () => {
       if (window.history.state?.findStage !== "picks") {
         setPhase({ kind: "idle" });
@@ -238,11 +225,11 @@ export function FindClient({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [embedded]);
+  }, []);
 
   async function fetchPicks() {
     setDir(1);
-    if (phase.kind === "idle" && !embedded) {
+    if (phase.kind === "idle") {
       window.history.pushState({ findStage: "picks" }, "");
     }
     setPhase({ kind: "loading" });
@@ -308,7 +295,7 @@ export function FindClient({
 
   /** Back to the moods. The page's picks are a history step, so it is Back. */
   function changeMood() {
-    if (!embedded && window.history.state?.findStage === "picks") {
+    if (window.history.state?.findStage === "picks") {
       window.history.back();
     } else {
       setPhase({ kind: "idle" });
@@ -451,12 +438,21 @@ export function FindClient({
   const moodNote =
     filmsOnlyMood || media === "tv" ? "Under 2 hours picks films only." : null;
 
-  // The page draws the pop-up's frame itself at md+. Phones have none.
+  // The room takes its color from the mood you choose, then from each pick.
+  // Every step draws it in the same place, so one fades into the next.
+  const pick = phase.kind === "ready" ? phase.picks[phase.index] : undefined;
+  const moodArt = (MOODS.find((x) => x.id === activeMood) ?? MOODS[0]).art;
+  const lit = (step: React.ReactNode) => (
+    <>
+      <AmbientArt path={pick?.backdropPath ?? pick?.posterPath ?? moodArt} />
+      {step}
+    </>
+  );
+
+  // A frame at md+. Phones have none.
   const frame = (panel: React.ReactElement) =>
-    embedded ? (
-      panel
-    ) : (
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col pb-6 has-[[data-wide]]:max-w-5xl ultrawide:has-[[data-wide]]:max-w-6xl md:justify-center md:px-6 md:py-8">
+    lit(
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col pb-6 has-[[data-wide]]:max-w-5xl ultrawide:max-w-5xl ultrawide:has-[[data-wide]]:max-w-6xl md:justify-center md:px-6 md:py-8">
         <div className="md:glass md:overflow-hidden md:rounded-lg md:border">{panel}</div>
       </main>
     );
@@ -494,8 +490,8 @@ export function FindClient({
 
   // ---------- error ----------
   if (phase.kind === "error") {
-    return (
-      <Main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
+    return lit(
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
         <p className="text-[15px] font-semibold text-foreground">
           Could not get your recommendations.
         </p>
@@ -505,14 +501,14 @@ export function FindClient({
         <Button className="mt-5" onClick={() => void fetchPicks()}>
           Try again
         </Button>
-      </Main>
+      </main>
     );
   }
 
   // ---------- exhausted / empty ----------
-  if (phase.picks.length === 0) {
-    return (
-      <Main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-10 md:px-6">
+  if (!pick) {
+    return lit(
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-10 md:px-6">
         {advanced && (narrowed || activeMood !== "any") ? (
           <EmptyState
             icon={Sparkles}
@@ -548,12 +544,11 @@ export function FindClient({
             action={{ label: "Go to your library", href: "/library" }}
           />
         )}
-      </Main>
+      </main>
     );
   }
 
   // ---------- the pick ----------
-  const pick = phase.picks[phase.index];
   // A show's length is its season count, where a film's is its runtime.
   const length =
     pick.mediaType === "tv"
@@ -584,7 +579,6 @@ export function FindClient({
 
   return (
     <>
-      {embedded ? null : <AmbientArt path={pick.backdropPath ?? pick.posterPath} />}
       {frame(
         <PickPanel
           ref={panelRef}

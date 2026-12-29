@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Find Next's two steps, one design with two layouts. At md+ they fill a
- * frame (the pop-up, or the page's own panel): a body, and a footer bar whose
+ * frame, the page's own panel: a body, and a footer bar whose
  * bottom right corner always holds the way forward. Phones get no frame. The
  * same tiles, artwork and poster strip run the width of the screen, the main
  * button sits above the tab bar, and picks swipe. The data, the signals and
@@ -102,12 +102,10 @@ function ModeSwitch({ mode, onMode }: { mode: FindMode; onMode: (m: FindMode) =>
   );
 }
 
-/** Step one's heading, with the view switch beside it when there is one.
- *  The pop-up's close button sits in the top right corner, so the row
- *  stops short of it. */
+/** Step one's heading, with the view switch beside it when there is one. */
 function StepOneHeader({ mode, onMode, children }: ModeProps & { children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 md:pr-12">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <h1 className="text-[22px] leading-tight font-semibold tracking-tight md:text-2xl">
         {children}
       </h1>
@@ -645,7 +643,7 @@ export function PickPanel({
         </div>
       ) : null}
 
-      <header ref={headerRef} className="scroll-mt-16 px-4 pt-2 md:px-6 md:pt-6 md:pr-16 @min-[66rem]:pl-8">
+      <header ref={headerRef} className="scroll-mt-16 px-4 pt-2 md:px-6 md:pt-6 @min-[66rem]:px-8">
         <div className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground md:justify-start">
           <Heading>{heading}</Heading>
           <span data-numeric className="font-mono text-xs">

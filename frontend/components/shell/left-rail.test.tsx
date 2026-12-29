@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const path = vi.hoisted(() => ({ current: "/home" }));
 vi.mock("next/navigation", () => ({
@@ -18,12 +18,6 @@ vi.mock("@/components/auth/auth-provider", () => ({
 vi.mock("@/components/notifications/unread-provider", () => ({
   useUnreadNotices: () => ({ unread: 0, setUnread: vi.fn() }),
 }));
-vi.mock("@/app/(app)/find/find-client", () => ({
-  FindClient: ({ embedded }: { embedded?: boolean }) => (
-    <div data-testid="find">{embedded ? "embedded" : "page"}</div>
-  ),
-}));
-
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LeftRail } from "./left-rail";
 
@@ -49,7 +43,7 @@ describe("LeftRail", () => {
     }
     const home = within(nav).getByRole("link", { name: "Klyvi, home" });
     expect(home.querySelector("[data-slot=klyvi-mark]")).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Find next" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Find next" })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Your account" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");
@@ -63,81 +57,15 @@ describe("LeftRail", () => {
     expect(await screen.findByText("Explore", { selector: "[data-slot=tooltip-content] *, [data-slot=tooltip-content]" })).toBeInTheDocument();
   });
 
-  it("opens Find next as a pop-up over the page", async () => {
-    const user = userEvent.setup();
-    const nav = renderRail();
-    await user.click(within(nav).getByRole("button", { name: "Find next" }));
-    const dialog = await screen.findByRole("dialog", { name: "Find next" });
-    expect(await within(dialog).findByTestId("find")).toHaveTextContent("embedded");
-  });
-
-  it("closes the pop-up when you follow a link to another page", async () => {
-    const user = userEvent.setup();
-    const ui = (
-      <TooltipProvider delay={0}>
-        <LeftRail onOpenSearch={vi.fn()} />
-      </TooltipProvider>
-    );
-    const { rerender } = render(ui);
-    await user.click(screen.getByRole("button", { name: "Find next" }));
-    await screen.findByRole("dialog", { name: "Find next" });
-
-    path.current = "/movie/577922";
-    rerender(
-      <TooltipProvider delay={0}>
-        <LeftRail onOpenSearch={vi.fn()} />
-      </TooltipProvider>
-    );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-
-  describe("coming back to a page the pop-up was open over", () => {
-    const ui = () => (
-      <TooltipProvider delay={0}>
-        <LeftRail onOpenSearch={vi.fn()} />
-      </TooltipProvider>
-    );
-    afterEach(() => window.history.replaceState(null, "", "/"));
-
-    async function leaveFromPopUp() {
-      const view = render(ui());
-      await userEvent.setup().click(screen.getByRole("button", { name: "Find next" }));
-      await screen.findByRole("dialog", { name: "Find next" });
-      path.current = "/movie/577922";
-      view.rerender(ui());
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      return view;
-    }
-
-    it("reopens it on Back", async () => {
-      const { rerender } = await leaveFromPopUp();
-      window.history.replaceState({ findOpen: true }, "", "/home");
-      act(() => {
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      });
-      path.current = "/home";
-      rerender(ui());
-      expect(await screen.findByRole("dialog", { name: "Find next" })).toBeInTheDocument();
-
-      // Closed by hand, it stays closed the next time this entry comes up.
-      await userEvent.setup().keyboard("{Escape}");
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(window.history.state?.findOpen).toBeUndefined();
-    });
-
-    it("leaves it closed when you get there by a link", async () => {
-      const { rerender } = await leaveFromPopUp();
-      path.current = "/home";
-      rerender(ui());
-      expect(screen.queryByRole("dialog")).toBeNull();
-    });
-  });
-
-  it("is a plain link to the page when you are already on Find next", () => {
+  it("opens Find next as a page, and marks it when you are there", () => {
+    const find = () => screen.getByRole("link", { name: "Find next" });
+    renderRail();
+    expect(find()).toHaveAttribute("href", "/find");
+    expect(find()).not.toHaveAttribute("aria-current");
+    cleanup();
     path.current = "/find";
-    const nav = renderRail();
-    expect(within(nav).getByRole("link", { name: "Find next" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).queryByRole("button", { name: "Find next" })).toBeNull();
+    renderRail();
+    expect(find()).toHaveAttribute("aria-current", "page");
   });
 
   it("is a short pill at every width, and docks beside the page past 1080p", () => {
