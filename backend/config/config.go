@@ -51,7 +51,7 @@ type ConfReco struct {
 	// CastWeight lifts the other titles of people the user likes: their
 	// favorite people, and the cast and crew who recur in titles they liked.
 	// 0 is off, and then no person is ever read.
-	CastWeight float64 `env:"RECO_CAST_WEIGHT,default=0"`
+	CastWeight float64 `env:"RECO_CAST_WEIGHT,default=0.4"`
 
 	// RelatedKeywordWeight gives partial credit for keywords that often tag
 	// the same titles as the user's liked keywords. 0 is off, and then the
