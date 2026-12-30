@@ -26,10 +26,10 @@ function SectionHeader({
 }) {
   return (
     <div className={cn("flex items-center gap-4", className)}>
-      <h2 className="shrink-0 text-xs font-medium tracking-[0.12em] uppercase text-muted-foreground">
+      <h2 className="min-w-0 wrap-break-word text-xs font-medium tracking-[0.12em] uppercase text-muted-foreground">
         {title}
       </h2>
-      <div className="h-px flex-1 bg-border" aria-hidden="true" />
+      <div className="h-px min-w-4 flex-1 bg-border" aria-hidden="true" />
       {!action ? null : "href" in action ? (
         <Link href={action.href} className={ACTION}>
           {action.label}

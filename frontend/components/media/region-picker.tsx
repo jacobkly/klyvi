@@ -96,7 +96,7 @@ export function RegionPicker({
         aria-label={`Country, ${regionName(value)}`}
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "hit-44 relative max-w-48 shrink-0 gap-1.5 rounded-lg"
+          "hit-44 relative max-w-48 min-w-0 shrink gap-1.5 rounded-lg"
         )}
       >
         <span className="truncate">{regionName(value)}</span>
