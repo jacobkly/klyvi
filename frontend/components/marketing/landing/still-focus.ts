@@ -6,7 +6,6 @@
  * Where two people stand far apart, it is the one a phone should keep.
  */
 export const STILL_FOCUS: Record<string, readonly [x: number, y: number]> = {
-  "/21YsCNMub5455NQCn3jh9SmRFyG.jpg": [0.5, 0.42], // Life of Pi
   "/hoyAALgfmjMEK7O1wZ4r8wT91RP.jpg": [0.48, 0.25], // Drive
   "/ivJ5UzT6IzucLVfbZwCCwiJJoBz.jpg": [0.49, 0.38], // Portrait of a Lady on Fire
   "/neeNHeXjMF5fXoCJRsOmkNGC7q.jpg": [0.51, 0.42], // Oppenheimer
@@ -29,6 +28,7 @@ export const STILL_FOCUS: Record<string, readonly [x: number, y: number]> = {
   "/gNdLJU9TxrpGx4dkZidjys3fyy0.jpg": [0.46, 0.42], // Blade Runner 2049
   "/6ITVHoipvxAS8luzKtHTbPaHLtT.jpg": [0.82, 0.5], // Lost in Translation
   "/nlPCdZlHtRNcF6C9hzUH4ebmV1w.jpg": [0.5, 0.5], // La La Land
+  "/zeoaHdXRDd5IoUiMVsNhwTZm78B.jpg": [0.62, 0.42], // Ratatouille
   "/6n53UI4mX9QMfe2S0Pgt8mGebY1.jpg": [0.61, 0.42], // Amélie
   "/xHDynIimfsgj0ZOs0j5ma8v1vmM.jpg": [0.5, 0.35], // The Grand Budapest Hotel
   "/mMtUybQ6hL24FXo0F3Z4j2KG7kZ.jpg": [0.74, 0.38], // Your Name.

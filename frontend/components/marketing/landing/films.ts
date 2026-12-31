@@ -6,9 +6,9 @@ import type { Scored } from "@/lib/types";
  * has its own (films.test.ts).
  *
  * Titles, years, runtimes, scores, artwork and keywords are TMDB's, read
- * through the Klyvi API on 2026-12-24 and 2026-12-28. The stories are Klyvi's
- * own words. Each `liked` title is a sample taste, and the page says so beside
- * the picks.
+ * through the Klyvi API on 2026-12-24, 2026-12-28 and 2026-12-31. The
+ * stories are Klyvi's own words. Each `liked` title is a sample taste, and the
+ * page says so beside the picks.
  */
 
 export type LandingMood = "any" | "short" | "slow" | "light" | "heavy" | "old";
@@ -49,10 +49,10 @@ function film(
 /** The films that take turns on the first screen. Each has a still that holds
  *  a whole window, wide or tall. */
 export const HERO: Scored[] = [
-  film(87827, "Life of Pi", 2012, 127, 7.4, "/iLgRu4hhSr6V1uManX6ukDriiSc.jpg", "/21YsCNMub5455NQCn3jh9SmRFyG.jpg", ["Adventure", "Drama"],
-    "A boy survives a shipwreck and shares his lifeboat with a tiger.",
-    [[10349, "survival"], [156597, "magic realism"]],
-    "Cast Away"
+  film(157336, "Interstellar", 2014, 169, 8.5, "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg", "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg", ["Adventure", "Drama", "Sci-Fi"],
+    "A pilot leaves his children on a dying Earth to look for a new one through a wormhole.",
+    [[3417, "wormhole"], [240303, "father daughter relationship"]],
+    "Gravity"
   ),
   film(64690, "Drive", 2011, 100, 7.6, "/602vevIURmpDfzbnv5Ubi6wIkQm.jpg", "/hoyAALgfmjMEK7O1wZ4r8wT91RP.jpg", ["Drama", "Thriller", "Crime"],
     "A stunt driver who drives getaways at night falls for his neighbour, and tries to help her husband out of a debt.",
@@ -79,10 +79,10 @@ export const HERO: Scored[] = [
     [[7002, "vigilante"], [207268, "neo-noir"]],
     "Zodiac"
   ),
-  film(157336, "Interstellar", 2014, 169, 8.5, "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg", "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg", ["Adventure", "Drama", "Sci-Fi"],
-    "A pilot leaves his children on a dying Earth to look for a new one through a wormhole.",
-    [[3417, "wormhole"], [240303, "father daughter relationship"]],
-    "Gravity"
+  film(313369, "La La Land", 2016, 129, 7.9, "/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg", "/nlPCdZlHtRNcF6C9hzUH4ebmV1w.jpg", ["Comedy", "Drama", "Romance"],
+    "An actress and a jazz pianist fall in love in Los Angeles while both of them are still waiting to be noticed.",
+    [[4344, "musical"], [5823, "jazz club"]],
+    "Singin' in the Rain"
   ),
 ];
 
@@ -186,10 +186,10 @@ export const MOODS: { id: LandingMood; label: string; picks: Scored[] }[] = [
     id: "light",
     label: "Something light",
     picks: [
-      film(313369, "La La Land", 2016, 129, 7.9, "/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg", "/nlPCdZlHtRNcF6C9hzUH4ebmV1w.jpg", ["Comedy", "Drama", "Romance"],
-        "An actress and a jazz pianist fall in love in Los Angeles while both of them are still waiting to be noticed.",
-        [[4344, "musical"], [5823, "jazz club"], [3734, "ambition"]],
-        "Singin' in the Rain"
+      film(2062, "Ratatouille", 2007, 111, 7.9, "/t3vaWRPSf6WjDSamIkKDs1iQWna.jpg", "/zeoaHdXRDd5IoUiMVsNhwTZm78B.jpg", ["Animation", "Comedy", "Family"],
+        "A rat who loves food teams up with a kitchen boy who can't cook, in a famous restaurant in Paris.",
+        [[1918, "cooking"], [167982, "unlikely friendship"]],
+        "Chef"
       ),
       film(194, "Amélie", 2001, 122, 7.9, "/nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg", "/6n53UI4mX9QMfe2S0Pgt8mGebY1.jpg", ["Comedy", "Romance"],
         "A shy waitress in Paris decides to fix the lives of the people around her, in secret.",
